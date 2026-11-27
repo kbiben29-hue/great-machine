@@ -17,7 +17,8 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
 - `js/ui.js` renders from state. Status bar, event ribbon, `#city` (absolute tiles sized by `--u`), hero strip, and `#panel`
   (coach note, recent log, prompt, options as cards or buttons, Hint / Do it for me). `targets()` maps the prompt onto the board
   (tiles, Citizen squares, ghost outlines for repositioning, hero chips). `set()` only rewrites a container if its HTML changed.
-  Answers are recorded in `localStorage` `gm:save` and replayed with the same seed to resume.
+  Answers are recorded in `localStorage` `gm:save` and replayed with the same seed to resume. Undo = `start()` again with
+  one answer fewer. `s.gmMarks` lists the Districts the Machine touched this round (`mark()` in the engine).
 - `js/guide.js` is the guided first game: `FIRST_GAME` (fixed seed 308), `INTRO` pages, `STEPS[n]` (text for the n-th
   question the game asks, plus `before` pages), and `OUTRO`. The move at each step is `suggest()`, so any change to the
   engine, the AI or the hints can change the game. `test/guide.mjs` (part of `npm test`) fails if it no longer plays out

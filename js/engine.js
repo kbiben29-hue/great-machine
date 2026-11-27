@@ -2,8 +2,8 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=8';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=8';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=11';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=11';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -53,7 +53,7 @@ export class Game {
     const I = this.shuffle(Object.keys(EVENTS).filter(e => EVENTS[e].set === 1)).slice(0, 6);
     const II = this.shuffle(Object.keys(EVENTS).filter(e => EVENTS[e].set === 2)).slice(0, 6);
     s.evDeck = [...I, ...II, 'countdown']; s.event = null; s.evPast = [];
-    s.rf = {};
+    s.rf = {}; s.gmMarks = [];
   }
 
   // ───────────── the City ─────────────
@@ -133,6 +133,7 @@ export class Game {
 
   // ───────────── Guards, Servants, Discontent, Master Plan ─────────────
   guards(d) { return this.s.D[d].g; }
+  mark(d) { if (this.s.phase === 'gm' && !this.s.gmMarks.includes(d)) this.s.gmMarks.push(d); }
   servantsIn(d) { return this.s.servants.filter(v => v.at === d); }
   costGuards(d) { return this.s.D[d].g + (this.pub('shadow') ? this.servantsIn(d).length : 0); } // what Heroes pay per Guard
   heroesIn(d) { return this.s.heroes.filter(h => h.at === d); }
@@ -185,6 +186,7 @@ export class Game {
 
   async opening() {
     const s = this.s; s.phase = 'opening';
+    s.gmMarks = [];
     if (s.event !== 'countdown') { s.event = s.evDeck.shift(); s.evPast.push(s.event); }
     this.log(`— Round ${s.round} —`, 'round');
     this.log(`City Event: ${EVENTS[s.event].name}. ${EVENTS[s.event].now}`, 'event');
@@ -239,19 +241,20 @@ export class Game {
   moveServant(v, to) {
     const c = this.servantMoveCost(v, to); if (c > this.s.bonds || v.acted) return false;
     if (to === v.at) return true;
-    this.s.bonds -= c; this.log(`${SERVANTS[v.id].name} moves to ${this.dname(to)} (${c} Bonds).`, 'gm'); v.at = to; return true;
+    this.s.bonds -= c; this.log(`${SERVANTS[v.id].name} moves to ${this.dname(to)} (${c} Bond${c === 1 ? '' : 's'}).`, 'gm'); v.at = to; this.mark(to); return true;
   }
   guardMoveCost(from, to) { const d = this.dist(from)[to] ?? 99; return d + (this.ev === 'security' && d > 0 ? 1 : 0); }
   guardRoom(d) { const D = this.s.D[d]; return DISTRICTS[d].gs - D.g - D.b; }
   moveGuard(from, to) {
     const c = this.guardMoveCost(from, to);
     if (from === to || c > this.s.bonds || this.s.D[from].g < 1 || this.guardRoom(to) < 1) return false;
-    this.s.bonds -= c; this.s.D[from].g--; this.s.D[to].g++;
+    this.s.bonds -= c; this.s.D[from].g--; this.s.D[to].g++; this.mark(from); this.mark(to);
     this.log(`A Guard moves from ${this.dname(from)} to ${this.dname(to)} (${c} Bond${c > 1 ? 's' : ''}).`, 'gm'); return true;
   }
   actionCost(kind, extra) {
-    if (kind === 'central') return 0;
-    if (kind === 'repair' && this.ev === 'maintenance') return 1;
+    // Optimize: the second Action costs 1 Bond more, even the free Central Square one
+    if (kind === 'central') return extra ? 1 : 0;
+    if (kind === 'repair' && this.ev === 'maintenance') return 1 + (extra ? 1 : 0);
     return 2 + (extra ? 1 : 0);
   }
   canSecond(v) { return this.pub('optimize') && !this.s.rf.optUsed && v.acted === 1; }
@@ -283,7 +286,7 @@ export class Game {
         if (!this.drop(1, 'Pacify', true)) return false; s.rf.pacUsed = true; break;
       default: return false;
     }
-    s.bonds -= cost; if (second) s.rf.optUsed = true; v.acted++;
+    s.bonds -= cost; if (second) s.rf.optUsed = true; v.acted++; this.mark(d);
     return true;
   }
   resettle(id, to) {
