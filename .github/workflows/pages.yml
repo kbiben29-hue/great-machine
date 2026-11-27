@@ -1,30 +1,45 @@
-name: Test and publish
+# Every push to main checks the rules engine (300 computer-vs-computer games) and
+# publishes the site to GitHub Pages: https://kbiben29-hue.github.io/great-machine/
+# (Settings → Pages → Source: GitHub Actions)
+name: Pages
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pages: write
   id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: https://kbiben29-hue.github.io/great-machine/
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm test
+      - run: mkdir -p _site && cp -r index.html css js img _site/
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
-          path: .
-      - id: deployment
+          path: _site
+      # deploy-pages sometimes can't see the artifact it was just given; wait and try again
+      - id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 45
+      - id: deploy
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v4
