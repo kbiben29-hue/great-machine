@@ -109,7 +109,6 @@ for dist, (im, focus) in src.items():
     t = t.convert('RGBA'); t.putalpha(alpha); save(t, dist)
 t = tpl.convert('RGBA'); t.putalpha(alpha); save(t, 'science')
 
-# Pieces: Citizen token back, the green felt table
-save(Image.open(P('r', 136)).convert('RGB'), 'citizen-back')
+# The green felt table
 Image.open(P('f', 161)).convert('RGB').save(os.path.join(OUT, 'table.jpg'), quality=80)
 print('done')

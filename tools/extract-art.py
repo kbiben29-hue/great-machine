@@ -43,9 +43,22 @@ extract(rules, 'r'); extract(ref, 'f')
 
 # District tiles: see tools/build-board.py
 
-# Famous Citizen tokens (1 Artist … 5 Noble, T = Traitor)
+# Famous Citizen tokens (1 Artist … 5 Noble, T = Traitor). The real tokens are squares with one corner notched out,
+# so the corner of the printed square under the notch shows through:
+#   face-down → top-left (token outline), identified → bottom-left (green dot), face-up → bottom-right (portrait).
+import numpy as np
+def notch_mask(face):
+    im = face.convert('RGB').copy(); w, h = im.size
+    ImageDraw.floodfill(im, (w - 1, h - 1), (255, 0, 255), thresh=60)  # the white notch in the bottom-right
+    a = np.array(im); return Image.fromarray(((~((a[..., 0] == 255) & (a[..., 1] == 0) & (a[..., 2] == 255))) * 255).astype(np.uint8))
+S = 186
 for k, n in zip(['1', '2', '3', '4', '5', 'T'], [705, 707, 709, 721, 723, 725]):
-    save(img('r', n), f'cit/{k}.jpg', 160)
+    f = img('r', n); m = notch_mask(f)
+    t = f.resize((S, S), Image.LANCZOS).convert('RGBA'); t.putalpha(m.resize((S, S))); save(t, f'cit/{k}.png')
+    if k == '1': mask = m
+back = img('r', 136).crop((10, 7, 93, 99)).resize((S, S), Image.LANCZOS).convert('RGBA')
+back.putalpha(mask.rotate(180).resize((S, S)))  # notch top-left, as a face-down token sits on the board
+save(back, 'cit/back.png')
 
 # Hero portraits (Reference Guide, Heroes section)
 for h, n in {'veteran': 103, 'fowler': 105, 'actress': 110, 'vagabond': 112, 'artificer': 116, 'physician': 118}.items():

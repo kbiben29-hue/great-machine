@@ -1,9 +1,9 @@
-import { Game, roman, pct } from './engine.js?v=6';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=6';
-import { COACH } from './coach.js?v=6';
-import { RULES } from './rules.js?v=6';
-import { suggest } from './ai.js?v=6';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=6';
+import { Game, roman, pct } from './engine.js?v=7';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=7';
+import { COACH } from './coach.js?v=7';
+import { RULES } from './rules.js?v=7';
+import { suggest } from './ai.js?v=7';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=7';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -170,11 +170,14 @@ function targets() {
   return t;
 }
 function citHTML(t, hl, sug) {
+  // Tokens fill their printed square and turn like the real ones, so the right corner of the square shows through:
+  // face-down = token outline (top-left), identified = green dot (bottom-left), face-up = portrait outline (bottom-right).
+  // An identified token is still face-down on the table; the small face on it is your secret note of who it is.
   const opt = hl ? `data-opt="c:${t.id}"` : '';
   const cls = `tok ${hl ? 'hl' : ''} ${sug ? 'sug' : ''}`;
-  if (t.rev) return `<div class="${cls} rev ${game.isActive(t) ? '' : 'off'}" ${opt}><img src="img/cit/${t.k}.jpg" alt=""></div>`;
-  if (t.ident) return `<div class="${cls} idn" ${opt}><img src="img/cit/${t.k}.jpg" alt=""></div>`;
-  return `<div class="${cls} back" ${opt}><img src="img/board/citizen-back.png" alt=""></div>`;
+  if (t.rev) return `<div class="${cls} rev ${game.isActive(t) ? '' : 'off'}" ${opt}><img src="img/cit/${t.k}.png" alt=""></div>`;
+  if (t.ident) return `<div class="${cls} idn" ${opt}><img class="turned" src="img/cit/back.png" alt=""><img class="peek" src="img/cit/${t.k}.png" alt=""></div>`;
+  return `<div class="${cls} back" ${opt}><img src="img/cit/back.png" alt=""></div>`;
 }
 function renderCity(s) {
   const board = $('#board'), w = board.clientWidth || 360, bh = board.clientHeight || 400;
@@ -236,7 +239,7 @@ function optionHTML(o, p) {
   if (o.heroCard) { const h = game.hero(o.heroCard);
     return `<div class="card ${sug}" data-opt="${o.id}"><img src="img/hero/${o.heroCard}.jpg" alt="" style="width:76px;height:76px;margin:6px auto 0;display:block;border-radius:50%"><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
   if (o.cit !== undefined) { const t = game.s.tok[o.cit];
-    return `<div class="card cit ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<img src="img/board/citizen-back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
+    return `<div class="card cit ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
   return `<button class="opt ${o.small ? 'small' : ''} ${sug}" data-opt="${o.id}">${o.cost !== undefined ? `<span class="cost">${o.cost}✦</span>` : ''}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</button>`;
 }
 function renderPanel(s) {
@@ -272,7 +275,7 @@ function districtSheet(d) {
     <p><b>Guards:</b> ${D.g} working${D.b ? `, ${D.b} broken` : ''} (room for ${DISTRICTS[d].gs}). Leaving costs <b>${game.costGuards(d)} Trust</b>.</p>
     <p><b>Connected to:</b> ${game.nbrs(d).map(n => DISTRICTS[n].name).join(', ')}.</p>
     <h3>Famous Citizens (${cits.length}/${DISTRICTS[d].cs})</h3>
-    <div class="dist-cits">${cits.map(t => `<div class="card cit">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<img src="img/board/citizen-back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${t.rev ? (game.isActive(t) ? 'revealed · active' : 'revealed') : t.ident ? (game.isActive(t) ? 'identified · active' : 'identified') : 'face-down'}</small></div>`).join('') || '<i>none</i>'}</div>
+    <div class="dist-cits">${cits.map(t => `<div class="card cit">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${t.rev ? (game.isActive(t) ? 'revealed · active' : 'revealed') : t.ident ? (game.isActive(t) ? 'identified · active' : 'identified') : 'face-down'}</small></div>`).join('') || '<i>none</i>'}</div>
     ${s.riotTok.includes(d) ? '<p>✊ A Riot already succeeded here.</p>' : ''}${s.raids.includes(d) ? '<p style="color:#ff8a70">⚠ Raid token: any Hero who ends their move here is detained.</p>' : ''}`);
 }
 function eventSheet() {

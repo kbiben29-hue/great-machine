@@ -63,15 +63,16 @@ h1, h2, h3, .cz { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; 
 .tile .g { position: absolute; display: grid; place-items: center; }
 .tile .g svg { height: 96%; }
 .tile .g.br svg { transform: rotate(90deg) scale(.85); opacity: .55; }
-.tile .cq { position: absolute; padding: 3%; }
-.tok { width: 100%; height: 100%; border-radius: 3px; position: relative; box-shadow: 0 1px 3px #000; }
-.tok img { width: 100%; height: 100%; border-radius: 3px; display: block; }
-.tok.idn { outline: 2px solid var(--green); }
-.tok.rev { outline: 2px solid var(--gold); }
-.tok.rev.off img { filter: grayscale(.8) brightness(.6); }
-.tok.idn::after { content: ''; position: absolute; left: -2px; bottom: -2px; width: 28%; height: 28%; border-radius: 50%; background: var(--green); border: 1px solid #000; }
-.tok.hl { outline: 3px solid var(--gold); box-shadow: 0 0 10px var(--gold); cursor: pointer; z-index: 5; }
-.tok.sug { outline: 3px solid #fff; box-shadow: 0 0 12px #fff; }
+.tile .cq { position: absolute; }
+.tok { position: absolute; inset: 1.5%; }
+.tok img { width: 100%; height: 100%; display: block; }
+.tok .turned { transform: rotate(-90deg); }           /* notch moves from top-left to bottom-left: the green dot shows */
+.tok .peek { position: absolute; left: 30%; top: 8%; width: 62%; height: 62%; border-radius: 3px; }
+.tok.rev.off img { opacity: .55; }
+.tok.hl, .tok.sug { cursor: pointer; z-index: 5; }
+.tok.hl::before, .tok.sug::before { content: ''; position: absolute; inset: -3px; border-radius: 4px; pointer-events: none; }
+.tok.hl::before { border: 3px solid var(--gold); box-shadow: 0 0 10px var(--gold); }
+.tok.sug::before { border: 3px solid #fff; box-shadow: 0 0 12px #fff; }
 .tile .pcs { position: absolute; display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-start; z-index: 3; }
 .tile.v .pcs > * { transform: rotate(-90deg); }
 .pc { width: calc(var(--u) * .36); height: calc(var(--u) * .36); border-radius: 50%; border: 2px solid #e8e2d4; box-shadow: 0 2px 6px #000; object-fit: cover; display: block; }
