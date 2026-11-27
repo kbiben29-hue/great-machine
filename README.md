@@ -1,0 +1,43 @@
+# The Great Machine
+
+**Play:** https://kbiben29-hue.github.io/great-machine/
+
+A learn-to-play app for **City of the Great Machine** (German Tikhomirov / CrowD Games). It's an unofficial fan project.
+You lead three Heroes against the Great Machine, which the computer plays using the standard One-vs-Many rules. The board is built from the real District art. In tutorial mode, a coach explains each Phase the first time it comes up, and a 💡 Hint button suggests a move and explains why.
+
+- **All 6 Heroes** with their abilities (Veteran, Fowler, Actress, Vagabond, Artificer, Physician). You pick 3.
+- **All 20 City Events plus The Countdown**, dealt the rulebook's way: 6 from City Event I, then 6 from II, then The Countdown.
+- **All 9 Directives**: Confiscate, Levy, Mechanize, Optimize, Pacify, Provoke, Reinforce, Resettle and Shadow.
+- **Every Phase:** Opening (Trust and Bonds, sharing Trust), Access (secret cards), Great Machine (Guards, Servants, Raids,
+  Repairs, Arrests, Directives), Heroes (movement with the Escape die, detainment, every Standard and Special Action, Riots)
+  and Closing (failed Raids, end-of-round effects, the Master Plan check).
+- **The City:** Normal Preset 1. Repositioning Districts follows the full rules: a free side, at least 2 connections, and the Two Route Principle.
+- **A fair Great Machine.** The AI never looks at your chosen Access cards or at Citizens you identified. It guesses
+  where you'll go from the board, as a real player would (`js/ai.js`, `predict`).
+- Tap any District for its details, a Hero for their cards, and the event ribbon for the City Event and Directives.
+  ☰ opens the Rules and the full Log. Games save after every choice, so you can resume later.
+
+Not in yet: the Solo & Cooperative Mode (the automated Servant deck and its 17 City Events), because the rulebook
+explains how it works but doesn't print the card texts. Only Normal Preset 1 is included so far.
+
+## Pictures and rules
+
+The rules text in the app is our own summary of the official Game Rules and Reference Guide, which Tabletopia hosts.
+The pictures (Major District art, the Art and Science District art, Hero and Servant portraits, Citizen tokens, Directive
+icons, dice, the Progress Board) are cut from those PDFs by `tools/extract-art.py`. Art © CrowD Games.
+The Commerce, Industrial and Velvet Districts have no clean tile picture in the rulebooks, so they're drawn plainly for now.
+
+The rulebook doesn't say how many faces of the Escape die are handcuffs. The app uses 2 out of 6 (`ESCAPE` in `js/data.js`).
+
+## Running it
+
+There's no build step: plain HTML and ES modules.
+
+```bash
+npm start        # python3 -m http.server 8000, then open http://localhost:8000
+npm test         # 300 Hero-bot vs Great Machine games; checks no Citizen, Guard, card or Directive goes missing
+```
+
+Every push to `main` runs the test and publishes to GitHub Pages (`.github/workflows/pages.yml`).
+To set it up once, go to Settings → Pages → Source: **GitHub Actions**.
+Run `python3 tools/bump-version.py` before each push so phones don't keep old cached files.

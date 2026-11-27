@@ -1,0 +1,25 @@
+# CLAUDE.md
+
+The Great Machine is a learn-to-play app for City of the Great Machine (base game, One-vs-Many rules, computer plays the Great Machine).
+It's plain HTML with ES modules: no build step and no dependencies. It's a sibling of king-crown and follows the same patterns.
+
+- `js/data.js` holds Districts (`gs` guard squares, `cs` Citizen squares, `setup`), `PRESETS` (tiles are 2×1 units,
+  `v` = vertical; Districts connect when tiles share part of an edge), HEROES, EVENTS (`now`/`plan` text), DIRECTIVES and dice.
+- `js/engine.js` is the `Game` class. The whole game is one async script (`run()` → `opening/access/gm/heroesPhase/closing`).
+  Hero decisions go through `this.ask({kind, hero, text, options})`. Option ids: `d:<district>`, `c:<token id>`, `h:<hero>`,
+  `dir:<directive>`, `n:<number>`, `pos:x:y:v`, `split:a,b,c`, `done`/`end`. `score` on an option is a hint for bots.
+  Winning throws `GameOver` from `advance()`/`checkRiots()`. Discontent is `s.disc` 0–18 (18 = Riot Stage), and `stage()` returns 0–5 or 6.
+  City state per District: `s.D[d] = {g, b, cits:[token id|null]}` (g = working Guards, b = broken).
+- `js/ai.js`: `gmPhase` and the other `gm*` functions play the Great Machine. They must only read public info: `t.rev` tokens'
+  classes, the `ident` flag (not who it is), positions, Trust, and `s.gmSeen` (Access cards the Machine saw forfeited).
+  Never `h.choice`, `h.hand` or an unrevealed `t.k`. `predict()` guesses Hero destinations. `suggest()`/`heroBot()` are the
+  Revolutionary side (tutorial hints and tests); those may use what the Heroes know.
+- `js/ui.js` renders from state. Status bar, event ribbon, `#city` (absolute tiles sized by `--u`), hero strip, and `#panel`
+  (coach note, recent log, prompt, options as cards or buttons, Hint / Do it for me). `targets()` maps the prompt onto the board
+  (tiles, Citizen squares, ghost outlines for repositioning, hero chips). `set()` only rewrites a container if its HTML changed.
+  Answers are recorded in `localStorage` `gm:save` and replayed with the same seed to resume.
+- `js/coach.js` (coach notes) and `js/rules.js` (rules page) are our own words.
+- Art comes from the official rulebook PDFs via `tools/extract-art.py`. Keep content below the iPhone safe area (`--st`).
+- Every file is loaded with `?v=N`. Run `python3 tools/bump-version.py` before each push.
+- `npm test` runs 300 bot games and checks that Citizens (30), Guards (18), Access cards (9 per Hero) and Directives (9) are all accounted for.
+  `SMART=1 node test/sim.mjs 300` makes the Heroes follow the tutorial hints, to check how well the hints play.
