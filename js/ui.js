@@ -1,9 +1,11 @@
-import { Game, roman, pct } from './engine.js?v=11';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=11';
-import { COACH } from './coach.js?v=11';
-import { RULES } from './rules.js?v=11';
-import { suggest } from './ai.js?v=11';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=11';
+import { Game, roman, pct } from './engine.js?v=13';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=13';
+import { COACH } from './coach.js?v=13';
+import { RULES } from './rules.js?v=13';
+import { suggest } from './ai.js?v=13';
+import { askGemini } from './gemini.js?v=13';
+import { systemPrompt, describeGame, md } from './ask.js?v=13';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=13';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -33,6 +35,7 @@ function title() {
       ${save ? '<button class="btn alt" data-a="resume">Resume game</button>' : ''}
       <button class="btn alt" data-a="setup">New game</button>
       <button class="btn alt" data-a="rules">Rules</button>
+      <button class="btn alt" data-a="ask">Ask Gemini</button>
     </div>
     <p class="sub" style="margin-top:22px;font-size:13px">You play the three Heroes. The computer plays the Great Machine using the standard One-vs-Many rules.<br>Unofficial fan project · art © CrowD Games</p>
   </div>`;
@@ -272,7 +275,7 @@ function renderPanel(s) {
       <button class="btn" data-a="setup">${ui.guide ? 'New game' : 'Play again'}</button><button class="btn alt" data-a="undo">↶ Undo last move</button><button class="btn alt" data-a="log">Read the log</button></div>`;
   } else if (cur) {
     const p = cur.p, cards = p.options.filter(o => o.card || o.dir || o.heroCard || o.cit !== undefined), rest = p.options.filter(o => !cards.includes(o));
-    html += `${ui.save.answers.length ? '<button class="undo" data-a="undo">↶ Undo</button>' : ''}<div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
+    html += `${ui.save.answers.length ? '<button class="undo" data-a="undo">↶ Undo</button>' : ''}<button class="undo" data-a="ask">💬 Ask</button><div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
     if (cards.length) html += `<div class="cards">${cards.map(o => optionHTML(o, p)).join('')}</div>`;
     if (rest.length) html += `<div class="opts">${rest.map(o => optionHTML(o, p)).join('')}</div>`;
     if (ui.hint && !ui.guide) html += `<div class="hintbar"><button class="btn small alt" data-a="hint">${ui.showHint ? 'Hide hint' : '💡 Hint'}</button></div>`;
@@ -321,9 +324,67 @@ function menuSheet() {
     <button class="btn alt" data-a="evsheet">City Event & Directives</button>
     ${ui.guide ? '<button class="btn alt" data-a="leaveguide">Play on my own (leave the guide)</button>' : `<button class="btn alt" data-a="tut">${ui.tutorial ? 'Turn hints off' : 'Turn hints on'}</button>`}
     <button class="btn alt" data-a="replaynotes">Show coach notes again</button>
+    <button class="btn alt" data-a="ask">💬 Ask Gemini a question</button>
     ${ui.save?.answers.length ? '<button class="btn alt" data-a="undo">↶ Undo last choice</button>' : ''}
     <button class="btn" data-a="quit">Quit to title</button>`);
 }
+// ───────────── Ask Gemini (like Deck Checkup) ─────────────
+// The key lives in this browser only. Deck Checkup (arkham-deck-helper) is on the same github.io site, so a key saved
+// there is picked up here too.
+const KEY = 'gm:geminiKey';
+function geminiKey() { try { return localStorage.getItem(KEY) || (localStorage.getItem('gm:noShared') ? '' : localStorage.getItem('deckcheckup.geminiKey')) || ''; } catch { return ''; } }
+const ask = { turns: [], busy: false, abort: null, live: '', msg: '', keyEdit: false, withGame: true };
+function askSheet() {
+  const key = geminiKey(), inGame = !!(game && !game.s.winner);
+  let body;
+  if (!key || ask.keyEdit) {
+    body = `<p>Ask anything about the rules, the card you're looking at, or what to do next. The answers come from Google's <b>Gemini</b> and need a free key, set up once on each device.</p>
+      <ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with Google.</li>
+      <li>Tap <b>Create API key</b>, then copy it.</li><li>Paste it here and tap Save.</li></ol>
+      <p class="dim">The key is kept only in this browser and is sent only to Google. If you already added one in Deck Checkup on this device, it's used automatically.</p>
+      <div class="askrow"><input id="gkey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(ask.keyEdit ? key : '')}"><button class="btn small" data-a="keysave">Save</button></div>
+      ${ask.keyEdit ? '<button class="btn small alt" data-a="keycancel">Cancel</button>' : ''}`;
+  } else {
+    const chips = inGame ? ['What should I do now, and why?', 'Explain this round\'s City Event', 'Why did the Machine do that?', 'Where could I start a Riot?']
+      : ['How does a Riot work?', 'What are the most common beginner mistakes?', 'How do Raids and detainment work?'];
+    body = `<div class="chat">${ask.turns.map(t => t.role === 'user' ? `<div class="q">${esc(t.show || t.text)}</div>` : `<div class="a">${md(t.text)}</div>`).join('')}
+        ${ask.busy ? `<div class="a" id="askLive">${ask.live ? md(ask.live) : '<i class="dim">Gemini is thinking…</i>'}</div>` : ''}</div>
+      ${ask.msg ? `<p class="askmsg">${esc(ask.msg)}</p>` : ''}
+      ${ask.busy ? '<button class="btn small alt" data-a="askcancel">Cancel</button>' : `
+      <div class="chips">${chips.map(c => `<button class="chip" data-a="askchip" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <div class="askrow"><textarea id="askq" rows="2" placeholder="Ask about a rule, a card, or your next move…"></textarea><button class="btn small" data-a="askgo">Ask</button></div>
+      ${inGame ? `<label class="dim"><input type="checkbox" id="askgame" ${ask.withGame ? 'checked' : ''}> Let Gemini see my current game (only what the Heroes know)</label>` : ''}`}
+      <p class="dim" style="font-size:12px;margin-top:10px">Gemini can be wrong: the Rules page and the rulebook have the final word.
+        ${ask.turns.length ? '<a href="#" data-a="askclear">Clear chat</a> · ' : ''}<a href="#" data-a="keyedit">Change key</a> · <a href="#" data-a="keyforget">Remove key</a></p>`;
+  }
+  openSheet('💬 Ask Gemini', body);
+  const box = sheet.querySelector('.box'); box.scrollTop = box.scrollHeight;
+  const q = $('#askq'); if (q) { q.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askRun(q.value); } }; }
+}
+async function askRun(question) {
+  question = (question || '').trim(); if (!question || ask.busy) return;
+  const key = geminiKey(); if (!key) return askSheet();
+  ask.withGame = $('#askgame') ? $('#askgame').checked : ask.withGame;
+  const inGame = !!(game && !game.s.winner) && ask.withGame;
+  // Each question carries a fresh snapshot of the game, so follow-ups stay up to date.
+  const text = inGame ? `Current game position (Heroes' view):\n${describeGame(game, cur?.p)}\n\nMy question: ${question}` : question;
+  ask.turns.push({ role: 'user', text, show: question }); ask.busy = true; ask.live = ''; ask.msg = ''; ask.abort = new AbortController();
+  askSheet();
+  try {
+    const { text: answer } = await askGemini(key, { system: systemPrompt(), turns: ask.turns.map(t => ({ role: t.role, text: t.text })) }, ask.abort.signal,
+      (sofar) => { ask.live = sofar; const el = $('#askLive'); if (el) { el.innerHTML = md(sofar); const b = sheet.querySelector('.box'); b.scrollTop = b.scrollHeight; } });
+    ask.turns.push({ role: 'model', text: answer });
+  } catch (err) {
+    ask.turns.pop();
+    ask.msg = err.code === 'bad-key' ? 'Google didn\'t accept that key. Tap “Change key” and paste it again.'
+      : err.code === 'limit' ? 'Gemini\'s free limit is used up for the moment. Try again in a minute.'
+      : err.code === 'cancelled' ? 'Cancelled.' : err.code === 'slow' ? 'Gemini didn\'t answer in time. Try again.'
+      : `Couldn't reach Gemini (${err.code || err.message}). Check your connection and try again.`;
+  }
+  ask.busy = false; ask.live = '';
+  if (!sheet.classList.contains('hidden')) askSheet();
+}
+
 function showDie(kind, face) {
   const src = kind === 'escape' ? `img/ui/escape-${face}.png` : `img/ui/die-${face ? 'a' + face : 'shield'}.png`;
   let el = $('#dice'); if (!el) { el = document.createElement('div'); el.id = 'dice'; document.body.appendChild(el); }
@@ -370,6 +431,15 @@ document.addEventListener('click', (e) => {
     case 'replaynotes': ui.seen = new Set(); ui.tutorial = true; closeSheet(); return render();
     case 'quit': closeSheet(); game = null; cur = null; return title();
     case 'undo': closeSheet(); return undo();
+    case 'ask': return askSheet();
+    case 'askgo': return askRun($('#askq')?.value);
+    case 'askchip': return askRun(t.dataset.q);
+    case 'askcancel': ask.abort?.abort('user'); return;
+    case 'askclear': e.preventDefault(); ask.turns = []; ask.msg = ''; return askSheet();
+    case 'keysave': { const v = ($('#gkey')?.value || '').trim(); try { localStorage.setItem(KEY, v); localStorage.removeItem('gm:noShared'); } catch {} ask.keyEdit = false; ask.msg = v ? 'Key saved on this device.' : ''; return askSheet(); }
+    case 'keyedit': e.preventDefault(); ask.keyEdit = true; return askSheet();
+    case 'keycancel': ask.keyEdit = false; return askSheet();
+    case 'keyforget': e.preventDefault(); try { localStorage.removeItem(KEY); localStorage.setItem('gm:noShared', '1'); } catch {} ask.msg = 'Key removed from this app on this device (Deck Checkup keeps its own).'; return askSheet();
   }
 });
 window.addEventListener('resize', () => { if ($('#city')) $('#city')._h = null; scheduleRender(); });

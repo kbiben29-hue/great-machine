@@ -24,6 +24,10 @@ You lead three Heroes against the Great Machine, which the computer plays using 
   reload. The game is seeded, so undoing replays everything else exactly, with the same dice and the same Machine.
 - Where the Machine acted this round gets a dashed red outline; tap the District to see what it did there. Access
   cards say what the trip costs and warn you when you'd have to roll the Escape die or when a Servant is waiting.
+- **💬 Ask Gemini** (next to every question, in ☰ and on the title screen): ask about a rule or what to do next. Gemini
+  gets our rules summary, every Hero, City Event and Directive, and (if you tick the box) the current position as
+  the Heroes see it. It needs a free key from aistudio.google.com/apikey, kept only in this browser and sent only to
+  Google. A key saved in Deck Checkup on the same device is picked up automatically. `js/gemini.js`, `js/ask.js`.
 - Tap any District for its details, a Hero for their cards, and the event ribbon for the City Event and Directives.
   ☰ opens the Rules and the full Log. Games save after every choice, so you can resume later.
 

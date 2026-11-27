@@ -25,6 +25,9 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   as 52 steps ending in a round-7 win. If that happens, re-check the transcript and rewrite the step texts.
 - `#coach` floats over the board (`renderCoach`): guide pages/steps, first-time notes, hint reasons; “hide” → pill;
   `placeCoach` moves it to the top when it would cover the glowing target; `look` pages glow a part of the screen.
+- `js/gemini.js` (streaming Gemini call, model fallback, same as arkham-deck-helper) and `js/ask.js` (`systemPrompt()` built
+  from our rules/data, `describeGame()` = the Heroes' view only, never unrevealed info the Heroes don't have; `md()`).
+  The key is `localStorage['gm:geminiKey']`, falling back to Deck Checkup's `deckcheckup.geminiKey` (same github.io origin).
 - `js/coach.js` (coach notes) and `js/rules.js` (rules page) are our own words.
 - Art comes from the official rulebook PDFs via `tools/extract-art.py`. Keep content below the iPhone safe area (`--st`).
 - Every file is loaded with `?v=N`. Run `python3 tools/bump-version.py` before each push.
