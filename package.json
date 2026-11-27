@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/sim.mjs 300",
+    "test": "node test/guide.mjs && node test/sim.mjs 300",
     "start": "python3 -m http.server 8000"
   }
 }

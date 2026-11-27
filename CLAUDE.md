@@ -18,6 +18,12 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   (coach note, recent log, prompt, options as cards or buttons, Hint / Do it for me). `targets()` maps the prompt onto the board
   (tiles, Citizen squares, ghost outlines for repositioning, hero chips). `set()` only rewrites a container if its HTML changed.
   Answers are recorded in `localStorage` `gm:save` and replayed with the same seed to resume.
+- `js/guide.js` is the guided first game: `FIRST_GAME` (fixed seed 308), `INTRO` pages, `STEPS[n]` (text for the n-th
+  question the game asks, plus `before` pages), and `OUTRO`. The move at each step is `suggest()`, so any change to the
+  engine, the AI or the hints can change the game. `test/guide.mjs` (part of `npm test`) fails if it no longer plays out
+  as 52 steps ending in a round-7 win. If that happens, re-check the transcript and rewrite the step texts.
+- `#coach` floats over the board (`renderCoach`): guide pages/steps, first-time notes, hint reasons; “hide” → pill;
+  `placeCoach` moves it to the top when it would cover the glowing target; `look` pages glow a part of the screen.
 - `js/coach.js` (coach notes) and `js/rules.js` (rules page) are our own words.
 - Art comes from the official rulebook PDFs via `tools/extract-art.py`. Keep content below the iPhone safe area (`--st`).
 - Every file is loaded with `?v=N`. Run `python3 tools/bump-version.py` before each push.

@@ -2,8 +2,8 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=4';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=4';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=6';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=6';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -332,7 +332,7 @@ export class Game {
     for (let i = 0; i < path.length - 1; i++) {
       const c = exit(path[i]); if (!c) continue;
       if (h.trust >= c) { h.trust -= c; continue; }
-      this.log(`${this.hname(h)} can't pay ${c} Trust to leave ${this.dname(path[i])} — discards ${h.trust} Trust and rolls the Escape die…`, 'hero');
+      this.log(`${this.hname(h)} can't pay ${c} Trust to leave ${this.dname(path[i])} — ${h.trust ? `discards ${h.trust} Trust and rolls` : 'rolls'} the Escape die…`, 'hero');
       h.trust = 0; const face = ESCAPE[this.r(6)];
       this.io?.roll?.('escape', face);
       if (face === 'cuffs') { this.log('Handcuffs! Detained on the way.', 'bad'); caught = true; break; }
@@ -382,16 +382,16 @@ export class Game {
     const o = [], add = (id, label, cost, sub, score = 0, ok = true) => o.push({ id, label, cost, sub, score, ok: ok && cost <= T && !done.includes(id) });
     const cits = this.citsIn(d), unk = cits.filter(t => !t.ident && !t.rev);
     const inciteOK = s.event === 'downbylaw' ? maj : !maj;
-    if (inciteOK) add('incite', 'Incitement', u, 'Discontent +1', 3 - u * 0.4);
+    if (inciteOK && !this.riotStage()) add('incite', 'Incitement', u, 'Discontent +1', 3 - u * 0.4);
     if (D.g > 0) add('attack', 'Attack a Guard', h.id === 'veteran' ? 0 : 1, 'Pay Trust, roll the Assault die', 1.2 + (cits.length >= 3 ? 0.6 : 0) - (T < 3 ? 2 : 0), true);
     if (unk.length) add('identify', 'Identify Citizens', u, `${u} Trust each — peek at who they are`, 1.5 + unk.length * 0.2 - u * 0.3);
-    if (cits.length && T >= 1) add('movecit', 'Move Citizens', 1, '1 Trust per District each Citizen leaves', 0.4);
+    if (cits.length && T >= 1) add('movecit', 'Move Citizens', 1, '1 Trust per District each Citizen leaves', 0.1);
     if (cits.length && !s.riotTok.includes(d) && !done.length) {
       const c = u * unk.length, act = cits.filter(t => t.rev || t.ident).length;
       add('riot', 'Start a Riot', c, `Reveal all Citizens here — need more active Citizens than Guards and Traitors`, this.riotHint(h, d), true);
     }
     if (d === 'central') { const n = cits.filter(t => !(t.rev && t.k === 'T')).length - D.g;
-      add('sp:central', 'Rouse the Square', u, `Discontent +${Math.max(0, n)} (Citizens − Guards)`, n * 1.6 - u * 0.4, n > 0); }
+      add('sp:central', 'Rouse the Square', u, `Discontent +${Math.max(0, n)} (Citizens − Guards)`, n * 1.6 - u * 0.4, n > 0 && !this.riotStage()); }
     if (d === 'nexus') {
       add('sp:repos', 'Reposition a District', u, 'Move a District tile somewhere else', 0.3);
       add('sp:trust3', 'Operators\' help', 0, 'Any Hero gets 3 Trust (free)', 2.6);
@@ -412,6 +412,7 @@ export class Game {
     return o.filter(x => x.ok);
   }
   riotHint(h, d) { // only uses what the Heroes know
+    if (this.s.riotTok.includes(d)) return -9; // only one Riot per District
     const cits = this.citsIn(d), known = cits.filter(t => t.ident || t.rev), unk = cits.length - known.length;
     const act = known.filter(t => this.isActive(t)).length, tr = known.filter(t => t.k === 'T').length;
     const opp = this.s.D[d].g + tr + (this.pub('reinforce') ? 1 : 0);
@@ -553,6 +554,9 @@ export class Game {
       this.advance(1, 'the Riot failed');
     }
   }
+  closestHero(d) {
+    const dist = this.dist(d); return [...this.s.heroes].sort((a, b) => (dist[a.at] - dist[b.at]) || (HEROES[a.id].init - HEROES[b.id].init))[0];
+  }
   async freeIdentify(h, why) {
     const cands = DIDS.flatMap(d => this.citsIn(d).filter(t => !t.ident && !t.rev).map(t => ({ id: 'c:' + t.id, label: 'Citizen in ' + DISTRICTS[d].short, cit: t.id })));
     if (!cands.length) return;
@@ -580,10 +584,10 @@ export class Game {
     const extra = ev === 'nonesafe' && failed.length ? 1 : 0;
     if (failed.length) this.log(`${failed.length} Raid${failed.length > 1 ? 's' : ''} failed.`, 'good');
     for (let i = 0; i < failed.length + extra; i++) {
-      if (this.riotStage()) await this.freeIdentify(s.heroes[0], 'Failed Raid');
+      if (this.riotStage()) await this.freeIdentify(this.closestHero(failed[Math.min(i, failed.length - 1)]), 'Failed Raid');
       else this.raise(1, i < failed.length ? 'a failed Raid' : 'No One Is Safe');
     }
-    s.raids = [];
+    s.rf.raidsAtClose = s.raids; s.prevRaids = s.raids; s.raids = [];
     // Step 2: “at the end of this round only…”
     if (ev === 'joinus') for (const h of s.heroes) if (!h.detained && DISTRICTS[h.at].kind === 'minor') {
       const c = this.citsIn(h.at).filter(t => !t.ident && !t.rev); if (!c.length) continue;
@@ -625,7 +629,7 @@ export class Game {
         let left = 5; for (const h of [...s.heroes].sort((a, b) => b.trust - a.trust)) { const n = Math.min(left, h.trust); h.trust -= n; left -= n; }
         this.log('The Heroes bribe the judges with 5 Trust.', 'good'); return false; }
       case 'bread': return this.riotStage() || s.disc <= rf.discStart;
-      case 'maintenance': return DIDS.some(d => s.D[d].g === 0 && !s.raids.includes(d) && !s.riotTok.includes(d));
+      case 'maintenance': return DIDS.some(d => s.D[d].g === 0 && !(rf.raidsAtClose || []).includes(d) && !s.riotTok.includes(d));
       case 'downbylaw': return !rf.raided && !rf.arrested;
       case 'househouse': {
         const c = DIDS.flatMap(d => this.citsIn(d).filter(t => t.ident && !t.rev && this.isActive(t)));

@@ -3,7 +3,7 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=4';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=6';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1
@@ -47,11 +47,13 @@ export function predict(g) {
   return P;
 }
 
-function riotRisk(g, d) { // public guess at how close a District is to a successful Riot
-  const cits = publicCits(g, d); if (g.s.riotTok.includes(d)) return 0;
-  const act = cits.filter(c => activeKnown(g, c)).length, ident = cits.filter(c => c.ident && !c.rev).length;
-  const opp = g.s.D[d].g + cits.filter(c => c.rev && c.k === 'T').length;
-  return Math.max(0, act + ident * (g.stage() / 6) * 1.2 + (cits.length - act - ident) * g.stage() / 9 - opp);
+function riotRisk(g, d) { // public guess at how close a District is to a successful Riot (0 = no danger)
+  const cits = publicCits(g, d); if (g.s.riotTok.includes(d) || !cits.length) return 0;
+  const p = g.riotStage() ? 5 / 6 : Math.min(5, g.stage() + 1) / 6; // a step ahead: the Heroes can raise Discontent first
+  const act = cits.filter(c => activeKnown(g, c)).length, unk = cits.filter(c => !c.rev).length;
+  const opp = g.s.D[d].g + cits.filter(c => c.rev && c.k === 'T').length + (g.pub('reinforce') ? 1 : 0);
+  const margin = act + unk * p - unk / 6 - opp; // expected active Citizens minus Guards and Traitors
+  return Math.max(0, margin + 1);
 }
 
 export function gmPhase(g) {
@@ -129,23 +131,27 @@ function actHere(g, v, P, E, pAny, reserve, late, raidOK) {
 }
 
 function guardMoves(g, reserve) {
-  const s = g.s;
+  const s = g.s, gained = new Set(), lost = new Set(); // never undo a move made this phase
+  const exposed = (d, guards) => { // value of the Guards standing in d
+    const save = s.D[d].g; s.D[d].g = guards; const r = riotRisk(g, d); s.D[d].g = save; return r; };
   for (let k = 0; k < 10; k++) {
     let best = null;
     for (const to of DIDS) {
-      if (g.guardRoom(to) < 1) continue;
-      let want = 0.35 * g.heroesIn(to).length + 0.5 * riotRisk(g, to);
+      if (g.guardRoom(to) < 1 || lost.has(to)) continue;
+      let want = 0.35 * g.heroesIn(to).length + 0.6 * (exposed(to, s.D[to].g) - exposed(to, s.D[to].g + 1));
       if (to === 'central') want += 0.35 * Math.max(0, g.citsIn(to).length - s.D[to].g);
       if (s.event === 'sneaking') want += s.D[to].g + 1 > g.citsIn(to).length ? 0.6 : 0;
       for (const from of DIDS) {
-        if (from === to || s.D[from].g < 1) continue;
-        const lose = 0.35 * g.heroesIn(from).length + 0.5 * riotRisk(g, from) + (from === 'central' ? 0.35 : 0) + (s.D[from].g === 1 && s.event === 'maintenance' ? 2 : 0);
+        if (from === to || s.D[from].g < 1 || gained.has(from)) continue;
+        const lose = 0.35 * g.heroesIn(from).length + 0.6 * (exposed(from, s.D[from].g - 1) - exposed(from, s.D[from].g))
+          + (from === 'central' ? 0.35 : 0) + (s.D[from].g === 1 && s.event === 'maintenance' ? 2 : 0);
         const c = g.guardMoveCost(from, to); if (c > s.bonds - reserve) continue;
         const val = want - lose - c * BOND * 0.8;
         if (!best || val > best.val) best = { from, to, val };
       }
     }
     if (!best || best.val < 0.05 || !g.moveGuard(best.from, best.to)) break;
+    gained.add(best.to); lost.add(best.from);
   }
 }
 function resettle(g) {
@@ -219,16 +225,19 @@ export function accessScores(g, h) {
     const act = cits.filter(t => (t.ident || t.rev) && g.isActive(t)).length;
     const r = g.route(h, d), left = h.trust - r.cost;
     let v = 0, why = '';
-    if (DISTRICTS[d].kind === 'minor') { v = 2 + 0.3 * unk + 0.6 * act - 0.5 * s.D[d].g; why = 'a Minor District to raise Discontent or work on the Citizens'; }
+    if (DISTRICTS[d].kind === 'minor') { v = 2 + 0.3 * unk + 0.6 * act - 0.5 * s.D[d].g;
+      why = g.costGuards(d) === 0 ? 'no working Guards there, so Incitement and Identifying cost nothing' : 'a Minor District, where you can raise Discontent (Incitement) or find out who the Citizens are'; }
     if (d === 'central') { const n = cits.length - s.D[d].g; v = 1 + 1.4 * n - 0.4 * s.D[d].g; why = `the Square could raise Discontent by ${Math.max(0, n)}`; }
     if (d === 'tower') { v = 0.5 + 1.6 * s.dirPub.length + (s.heroes.some(x => x.lost.length > 1) ? 0.8 : 0); why = s.dirPub.length ? 'cancel a published Directive' : 'get back a lost Access card'; }
     if (d === 'citadel') { v = 0.4 + 1.3 * s.dirHand.length; why = 'throw away a Directive before it\'s published'; }
     if (d === 'nexus') { v = 1.2 + (s.heroes.some(x => x.trust < 3) ? 0.8 : 0); why = 'hand someone 3 free Trust'; }
-    if (g.riotHint(h, d) > 3 && left >= g.costGuards(d) * unk) { v += 5; why = 'a Riot here looks winnable!'; }
+    if (g.riotHint(h, d) > 3 && left >= g.costGuards(d) * unk) { v += 5; why = 'a Riot there looks winnable: the active Citizens should outnumber the Guards and Traitors'; }
     if (h.id === 'artificer' && ['citadel', 'tower', 'nexus'].includes(d)) v += 1;
     v -= r.cost * 0.45; if (left < 0) v -= 3;
     const near = g.s.servants.filter(x => (g.dist(x.at)[d] ?? 9) <= 1).length;
     v -= 1.3 * g.servantsIn(d).length + 0.4 * near; // Servants tend to raid where they stand, or one step away
+    if ((g.s.prevRaids || []).includes(d) && g.servantsIn(d).length) v -= 4; // it raided here last round and hasn't left
+    if (left < 0) v -= 2; // you'd be rolling the Escape die
     if (d === h.at) v -= s.event === 'security' ? 3 : 0.6;
     if (s.event === 'nonesafe' && MAJORS.includes(d)) v -= 2;
     if (s.event === 'oppression' && MAJORS.includes(d)) v += 1;

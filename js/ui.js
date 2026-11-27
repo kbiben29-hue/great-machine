@@ -1,8 +1,10 @@
-import { Game, roman, pct } from './engine.js?v=4';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=4';
-import { COACH } from './coach.js?v=4';
-import { RULES } from './rules.js?v=4';
-import { suggest } from './ai.js?v=4';
+import { Game, roman, pct } from './engine.js?v=6';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=6';
+import { COACH } from './coach.js?v=6';
+import { RULES } from './rules.js?v=6';
+import { suggest } from './ai.js?v=6';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=6';
+const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app'), sheet = $('#sheet');
@@ -11,7 +13,8 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) document.documentElement.classList.add('ios-safari');
 
 let game = null, cur = null, replay = [];
-const ui = { zoom: store.get('gm:zoom', 1), tutorial: true, note: null, seen: new Set(), save: null, hint: null, showHint: false };
+const ui = { zoom: store.get('gm:zoom', 1), tutorial: true, note: null, seen: new Set(), save: null, hint: null, showHint: false,
+  guide: false, step: -1, pages: [], coachMin: false };
 // The Guards are yellow wooden figures in the box.
 const GUARD = '<svg viewBox="0 0 20 24"><path d="M10 1.5a3.6 3.6 0 0 1 3.6 3.6c0 1.2-.5 2.1-1.3 2.8l4.6 2.2c.9.4 1.4 1.3 1.1 2.2l-.5 1.4c-.3.8-1.2 1.2-2 .9l-1.4-.5.9 7.6c.1.8-.5 1.6-1.4 1.6H6.4c-.9 0-1.5-.8-1.4-1.6l.9-7.6-1.4.5c-.8.3-1.7-.1-2-.9l-.5-1.4c-.3-.9.2-1.8 1.1-2.2l4.6-2.2A3.6 3.6 0 0 1 10 1.5z" fill="#e8b830" stroke="#7a5a10" stroke-width="1"/></svg>';
 // Pictures are always plain <img> elements: an iPhone showed CSS background pictures as blank.
@@ -26,8 +29,9 @@ function title() {
     <h1>The Great Machine</h1><div class="sub">Learn to play <i>City of the Great Machine</i></div>
     <img class="dial" src="img/ui/progress.jpg" alt="">
     <div style="margin-top:18px">
-      ${save ? '<button class="btn" data-a="resume">Resume game</button>' : ''}
-      <button class="btn" data-a="setup">${save ? 'New game' : 'Start'}</button>
+      <button class="btn" data-a="first">Your first game · step by step</button><br>
+      ${save ? '<button class="btn alt" data-a="resume">Resume game</button>' : ''}
+      <button class="btn alt" data-a="setup">New game</button>
       <button class="btn alt" data-a="rules">Rules</button>
     </div>
     <p class="sub" style="margin-top:22px;font-size:13px">You play the three Heroes. The computer plays the Great Machine using the standard One-vs-Many rules.<br>Unofficial fan project · art © CrowD Games</p>
@@ -54,13 +58,22 @@ function setup() {
 function start(opts, answers = []) {
   replay = [...answers];
   ui.save = { opts, answers: [...answers] }; ui.tutorial = opts.tutorial; ui.note = null; ui.seen = new Set(answers.length ? Object.keys(COACH) : []);
+  ui.guide = !!opts.guided; ui.step = -1; ui.pages = []; ui.coachMin = false;
   const io = {
     ask: (p) => new Promise(res => {
+      ui.step++;
       if (replay.length) { const a = replay.shift(); if (p.options.some(o => o.id === a)) return res(a); replay = []; }
-      cur = { p, res }; ui.showHint = false; ui.hint = ui.tutorial ? suggest(game, p) : null; render();
+      cur = { p, res };
+      if (ui.guide) { // the guided first game: the move to make, why, and any pages to read first
+        const sg = suggest(game, p), st = STEPS[ui.step] || {};
+        ui.hint = { id: sg.id, why: st.x || sg.why || 'Tap the glowing choice.' }; ui.showHint = true;
+        ui.pages = [...(ui.step === 0 ? INTRO : []), ...(st.before || [])];
+        if (ui.pages.length) ui.coachMin = false;
+      } else { ui.showHint = false; ui.hint = ui.tutorial ? suggest(game, p) : null; }
+      render();
     }),
     log: () => { if (!replay.length) scheduleRender(); },
-    coach: (id) => { if (!ui.tutorial || ui.seen.has(id) || !COACH[id]) return; ui.seen.add(id); ui.note = id; },
+    coach: (id) => { if (ui.guide || !ui.tutorial || ui.seen.has(id) || !COACH[id]) return; ui.seen.add(id); ui.note = id; ui.coachMin = false; },
     update: () => { if (!replay.length) scheduleRender(); },
     roll: (kind, face) => { if (replay.length) return; showDie(kind, face); },
     riot: (d, ok) => { if (!replay.length) banner(ok ? `Riot in ${DISTRICTS[d].short}!<br>Success!` : `Riot in ${DISTRICTS[d].short}…<br>it fails`); },
@@ -68,10 +81,12 @@ function start(opts, answers = []) {
   game = new Game({ ...opts, io });
   store.set('gm:save', ui.save);
   layout();
-  game.run().then(() => { store.set('gm:save', null); cur = null; render(); });
+  game.run().then(() => { store.set('gm:save', null); cur = null; if (ui.guide && game.s.winner === 'heroes') { ui.pages = [OUTRO]; ui.coachMin = false; } render(); });
 }
 function answer(id) {
-  if (!cur) return; const { res } = cur; cur = null;
+  if (!cur) return;
+  if (ui.guide && ui.hint && id !== ui.hint.id) return toast('In the guided game, tap the glowing choice. (☰ → “Play on my own” to leave the guide.)');
+  const { res } = cur; cur = null; ui.pages = [];
   ui.save.answers.push(id); store.set('gm:save', ui.save);
   ui.showHint = false; res(id);
 }
@@ -80,7 +95,7 @@ let raf = 0; function scheduleRender() { if (!raf) raf = requestAnimationFrame((
 // ───────────── layout ─────────────
 function layout() {
   app.innerHTML = `<div id="top"></div><div id="ev"></div>
-    <div id="board"><div class="zoom"><button data-z="1">+</button><button data-z="-1">−</button></div><div id="city"></div></div>
+    <div id="bwrap"><div id="board"><div class="zoom"><button data-z="1">+</button><button data-z="-1">−</button></div><div id="city"></div></div><div id="coach"></div></div>
     <div id="heroes"></div><div id="panel"></div>`;
   render();
 }
@@ -89,8 +104,41 @@ const set = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHT
 function render() {
   if (!game || !$('#top')) return;
   const s = game.s;
-  renderTop(s); renderEvent(s); renderCity(s); renderHeroes(s); renderPanel(s);
+  renderTop(s); renderEvent(s); renderCity(s); renderHeroes(s); renderPanel(s); renderCoach(s); markLook(); placeCoach();
 }
+// The floating coach box over the board (like Holodeck's): guide pages and steps, first-time notes, hint reasons.
+// “hide” shrinks it to a pill in the corner.
+function renderCoach(s) {
+  const box = $('#coach'); let body = '', title = '', btns = '';
+  const page = ui.pages[0];
+  if (ui.guide) {
+    const n = Math.min(ui.step + 1, GUIDE_STEPS);
+    if (page) { title = page.t; body = page.x; btns = `<button class="btn small" data-a="next">${ui.pages.length > 1 ? 'Next' : cur ? 'OK, show me' : 'OK'}</button>`; }
+    else if (cur && ui.hint) { title = `Step ${n} of ${GUIDE_STEPS}`; body = ui.hint.why; btns = '<button class="btn small alt" data-a="doit">Do it for me</button>'; }
+  } else if (ui.note) { const c = COACH[ui.note]; title = c.title; body = c.text; btns = '<button class="btn small" data-a="gotit">Got it</button>'; }
+  else if (cur && ui.showHint && ui.hint?.why) { title = 'Hint'; body = ui.hint.why; btns = '<button class="btn small" data-a="doit">Do it for me</button>'; }
+  if (!body) { box.className = ''; set(box, ''); return; }
+  if (ui.coachMin) { box.className = 'pill'; set(box, `<button class="cpill" data-a="cshow">${ui.guide ? 'Guide' : 'Coach'} ▸</button>`); return; }
+  box.className = 'open' + (box.classList.contains('top') ? ' top' : '');
+  set(box, `<div class="cbox"><div class="chead"><b>${esc(title)}</b><button class="x" data-a="chide">hide</button></div><div class="ctext">${esc(body)}</div><div class="cbtns">${btns}</div></div>`);
+}
+const LOOKS = { plan: '#top .plan', disc: '#top .disc', riots: '[data-a=riotinfo]', bonds: '[data-a=bondinfo]', ev: '#ev', heroes: '#heroes', city: '#city' };
+function markLook() {
+  document.querySelectorAll('.look').forEach(e => e.classList.remove('look'));
+  const l = !ui.coachMin && ui.pages[0]?.look; if (!l) return;
+  const el = l.startsWith('d:') ? document.querySelector(`.tile[data-d="${l.slice(2)}"]`) : document.querySelector(LOOKS[l]);
+  el?.classList.add('look');
+}
+function placeCoach() { // keep the box off whatever it's pointing at
+  const box = $('#coach'); if (!box.classList.contains('open')) return;
+  const tgt = [...document.querySelectorAll('#city .sug, #city .look, #city.look')].map(e => e.getBoundingClientRect());
+  const b = $('#bwrap').getBoundingClientRect(), h = box.getBoundingClientRect().height;
+  const covers = (top) => tgt.some(r => top ? r.top < b.top + h + 8 : r.bottom > b.bottom - h - 8);
+  const top = box.classList.contains('top');
+  if (!top && covers(false) && !covers(true)) box.classList.add('top');
+  else if (top && covers(true) && !covers(false)) box.classList.remove('top');
+}
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 function renderTop(s) {
   const st = game.stage();
   let bar = ''; for (let i = 0; i < 19; i++) bar += `<i class="${i < 18 ? (i % 3 === 0 && i ? 'sep ' : '') : 'riot '}${s.disc >= i + 1 || (i === 18 && s.disc >= 18) ? 'on' : ''}"></i>`;
@@ -100,7 +148,7 @@ function renderTop(s) {
     <div class="disc" data-a="discinfo"><div class="bar">${bar}</div>
       <div class="lbl"><span>Discontent · ${st === 6 ? 'Riot Stage' : 'Stage ' + st}</span><span>active ≤ ${st === 6 ? 5 : st}</span></div></div>
     <div class="stat" data-a="riotinfo"><b>${game.riotCount()}/3</b><small>Riots</small></div>
-    <div class="stat" data-a="planinfo"><b>${s.bonds}</b><small>Bonds</small></div>
+    <div class="stat" data-a="bondinfo"><b>${s.bonds}</b><small>Bonds</small></div>
     <button class="menu" data-a="menu">☰</button>`);
 }
 function renderEvent(s) {
@@ -160,6 +208,11 @@ function renderCity(s) {
     html += `<div class="ghost" data-opt="${o.id}" style="left:${(p.x + ox) * U + 2}px;top:${(p.y + oy) * U + 2}px;width:${w2 * U - 4}px;height:${h2 * U - 4}px"></div>`; }
   set(city, html);
 }
+function goingTo(s, h) { // show “→ destination” only until the Hero has actually moved
+  if (!h.choice || h.choice === h.at || !['access', 'gm', 'heroes'].includes(s.phase)) return false;
+  if (s.phase !== 'heroes') return true;
+  const ids = s.heroes.map(x => x.id); return ids.indexOf(h.id) > ids.indexOf(s.active);
+}
 function renderHeroes(s) {
   const T = targets();
   set($('#heroes'), s.heroes.map(h => {
@@ -167,7 +220,7 @@ function renderHeroes(s) {
     return `<div class="hchip ${s.active === h.id || cur?.p.hero === h.id ? 'act' : ''} ${T.h.has(h.id) ? 'hl' : ''}" data-hero="${h.id}" ${T.h.has(h.id) ? `data-opt="h:${h.id}"` : ''}>
       <img src="img/hero/${h.id}.jpg" alt=""><div><b>${HEROES[h.id].role}</b>
       <small><span class="tr">${h.trust}</span>/${HEROES[h.id].max} Trust</small>
-      <small>${DISTRICTS[h.at].short}${h.choice && s.phase !== 'closing' && s.phase !== 'opening' ? ' → ' + DISTRICTS[h.choice].short : ''}</small></div></div>`;
+      <small>${DISTRICTS[h.at].short}${goingTo(s, h) ? ' → ' + DISTRICTS[h.choice].short : ''}</small></div></div>`;
   }).join(''));
 }
 function optionHTML(o, p) {
@@ -189,24 +242,22 @@ function optionHTML(o, p) {
 function renderPanel(s) {
   const panel = $('#panel');
   let html = '';
-  if (ui.note) { const n = COACH[ui.note]; html += `<div class="note"><h3>${n.title}<button class="x" data-a="gotit">Got it</button></h3>${n.text}</div>`; }
-  const recent = game.lines.filter(l => l.round === s.round && l.cls !== 'round').slice(-6);
+  const recent = game.lines.filter(l => l.round === s.round && l.cls !== 'round').slice(-4);
   if (recent.length) html += `<div class="feed">${recent.map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('')}</div>`;
   if (s.winner) {
     html += `<div class="over"><h2 class="cz" style="color:${s.winner === 'heroes' ? 'var(--green)' : 'var(--red)'}">${s.winner === 'heroes' ? 'Revolution! You win.' : 'The Great Machine wins.'}</h2>
       <p>${s.winner === 'heroes' ? `${game.riotCount()} successful Riots in ${s.round} rounds.` : `The Master Plan reached XII in round ${s.round}.`}</p>
-      <button class="btn" data-a="setup">Play again</button><button class="btn alt" data-a="log">Read the log</button></div>`;
+      <button class="btn" data-a="setup">${ui.guide ? 'New game' : 'Play again'}</button><button class="btn alt" data-a="log">Read the log</button></div>`;
   } else if (cur) {
     const p = cur.p, cards = p.options.filter(o => o.card || o.dir || o.heroCard || o.cit !== undefined), rest = p.options.filter(o => !cards.includes(o));
     html += `<div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
     if (cards.length) html += `<div class="cards">${cards.map(o => optionHTML(o, p)).join('')}</div>`;
     if (rest.length) html += `<div class="opts">${rest.map(o => optionHTML(o, p)).join('')}</div>`;
-    if (ui.hint) {
-      html += `<div class="hintbar"><button class="btn small alt" data-a="hint">${ui.showHint ? 'Hide hint' : '💡 Hint'}</button>${ui.showHint ? '<button class="btn small" data-a="doit">Do it for me</button>' : ''}</div>`;
-      if (ui.showHint && ui.hint.why) html += `<div class="why">${esc(ui.hint.why)}</div>`;
-    }
+    if (ui.hint && !ui.guide) html += `<div class="hintbar"><button class="btn small alt" data-a="hint">${ui.showHint ? 'Hide hint' : '💡 Hint'}</button></div>`;
   } else html += '<div class="prompt" style="color:var(--dim)">…</div>';
   set(panel, html);
+  const sg = panel.querySelector('.cards .sug'); // bring the glowing card into view
+  if (sg && cur && ui.scrolledFor !== cur) { ui.scrolledFor = cur; sg.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 }
 
 // ───────────── sheets ─────────────
@@ -245,7 +296,7 @@ function logSheet() { openSheet('Log', `<div class="log">${game.lines.map(l => `
 function menuSheet() {
   openSheet('Menu', `<button class="btn alt" data-a="rules">Rules</button><button class="btn alt" data-a="log">Log</button>
     <button class="btn alt" data-a="evsheet">City Event & Directives</button>
-    <button class="btn alt" data-a="tut">${ui.tutorial ? 'Turn hints off' : 'Turn hints on'}</button>
+    ${ui.guide ? '<button class="btn alt" data-a="leaveguide">Play on my own (leave the guide)</button>' : `<button class="btn alt" data-a="tut">${ui.tutorial ? 'Turn hints off' : 'Turn hints on'}</button>`}
     <button class="btn alt" data-a="replaynotes">Show coach notes again</button>
     <button class="btn" data-a="quit">Quit to title</button>`);
 }
@@ -273,14 +324,20 @@ document.addEventListener('click', (e) => {
     case 'title': return title();
     case 'go': return start({ heroes: pick.heroes, plan: pick.plan, tutorial: pick.tutorial, seed: Math.floor(Math.random() * 2 ** 31) });
     case 'resume': { const sv = store.get('gm:save'); if (sv) start(sv.opts, sv.answers); return; }
+    case 'first': return start({ ...FIRST_GAME });
+    case 'next': ui.pages.shift(); return render();
+    case 'chide': ui.coachMin = true; return render();
+    case 'cshow': ui.coachMin = false; return render();
+    case 'leaveguide': ui.guide = false; ui.save.opts.guided = false; store.set('gm:save', ui.save); ui.pages = []; ui.tutorial = true;
+      if (cur) { ui.hint = suggest(game, cur.p); ui.showHint = false; } closeSheet(); return render();
     case 'rules': return openSheet('Rules', RULES);
     case 'close': return closeSheet();
     case 'gotit': ui.note = null; return render();
     case 'hint': ui.showHint = !ui.showHint; $('#city')._h = null; return render();
-    case 'doit': if (ui.hint) answer(ui.hint.id); return;
+    case 'doit': if (ui.hint && cur) answer(ui.hint.id); return;
     case 'log': return logSheet();
     case 'menu': return menuSheet();
-    case 'evsheet': case 'planinfo': return game?.s.event ? eventSheet() : null;
+    case 'evsheet': case 'planinfo': case 'bondinfo': return game?.s.event ? eventSheet() : null;
     case 'discinfo': return openSheet('Discontent', `<p>Discontent is at slot ${game.s.disc} of 18 — <b>${game.stage() === 6 ? 'the Riot Stage' : 'Stage ' + game.stage()}</b>.</p>
       <p>Active Citizens (they join Riots): ${[1, 2, 3, 4, 5].filter(k => game.stage() >= k).map(k => CLASSES[k] + ' (' + k + ')').join(', ') || 'none yet — raise Discontent!'}.</p>
       <p>Each Stage is 3 slots. Reaching the red circle at the end counts as one successful Riot and makes every Citizen except Traitors active.</p>`);

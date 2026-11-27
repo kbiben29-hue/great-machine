@@ -3,6 +3,12 @@
 **Play:** https://kbiben29-hue.github.io/great-machine/
 
 A learn-to-play app for **City of the Great Machine** (German Tikhomirov / CrowD Games). It's an unofficial fan project.
+**New here? Tap “Your first game · step by step”.** It's a guided game: a floating guide box (tap “hide” to tuck it
+into a pill) says what to tap at every step and why, and the move glows on the board. The shuffle and dice are fixed,
+so it always plays out the same way: 52 steps over 7 rounds, ending in a Revolution. Along the way it covers rousing the
+Square, identifying Citizens, breaking Guards, a Raid, the Escape die, cancelling a Directive and three Riots.
+☰ → “Play on my own” leaves the guide at any point and carries on with normal hints.
+
 You lead three Heroes against the Great Machine, which the computer plays using the standard One-vs-Many rules. The board is built from the real District art. In tutorial mode, a coach explains each Phase the first time it comes up, and a 💡 Hint button suggests a move and explains why.
 
 - **All 6 Heroes** with their abilities (Veteran, Fowler, Actress, Vagabond, Artificer, Physician). You pick 3.
