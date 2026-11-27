@@ -1,8 +1,8 @@
-import { Game, roman, pct } from './engine.js?v=2';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, TILE_ART, SERVANTS } from './data.js?v=2';
-import { COACH } from './coach.js?v=2';
-import { RULES } from './rules.js?v=2';
-import { suggest } from './ai.js?v=2';
+import { Game, roman, pct } from './engine.js?v=3';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=3';
+import { COACH } from './coach.js?v=3';
+import { RULES } from './rules.js?v=3';
+import { suggest } from './ai.js?v=3';
 
 const $ = (s) => document.querySelector(s);
 const app = $('#app'), sheet = $('#sheet');
@@ -12,7 +12,8 @@ if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) document.d
 
 let game = null, cur = null, replay = [];
 const ui = { zoom: store.get('gm:zoom', 1), tutorial: true, note: null, seen: new Set(), save: null, hint: null, showHint: false };
-const GUARD = '<svg viewBox="0 0 20 20"><circle cx="10" cy="5" r="3.2" fill="#b9c4c8"/><path d="M5 19v-6q0-4 5-4t5 4v6z" fill="#8fa0a6"/><rect x="7.5" y="4" width="5" height="1.4" fill="#e33"/></svg>';
+// The Guards are yellow wooden figures in the box.
+const GUARD = '<svg viewBox="0 0 20 24"><path d="M10 1.5a3.6 3.6 0 0 1 3.6 3.6c0 1.2-.5 2.1-1.3 2.8l4.6 2.2c.9.4 1.4 1.3 1.1 2.2l-.5 1.4c-.3.8-1.2 1.2-2 .9l-1.4-.5.9 7.6c.1.8-.5 1.6-1.4 1.6H6.4c-.9 0-1.5-.8-1.4-1.6l.9-7.6-1.4.5c-.8.3-1.7-.1-2-.9l-.5-1.4c-.3-.9.2-1.8 1.1-2.2l4.6-2.2A3.6 3.6 0 0 1 10 1.5z" fill="#e8b830" stroke="#7a5a10" stroke-width="1"/></svg>';
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ───────────── title & setup ─────────────
@@ -118,12 +119,11 @@ function targets() {
   return t;
 }
 function citHTML(t, hl, sug) {
-  const cls = `sq ${hl ? 'hl' : ''} ${sug ? 'sug' : ''}`;
-  if (!t) return `<div class="${cls}"></div>`;
   const opt = hl ? `data-opt="c:${t.id}"` : '';
+  const cls = `tok ${hl ? 'hl' : ''} ${sug ? 'sug' : ''}`;
   if (t.rev) return `<div class="${cls} rev ${game.isActive(t) ? '' : 'off'}" ${opt}><img src="img/cit/${t.k}.jpg" alt=""></div>`;
   if (t.ident) return `<div class="${cls} idn" ${opt}><img src="img/cit/${t.k}.jpg" alt=""></div>`;
-  return `<div class="${cls} back" ${opt}></div>`;
+  return `<div class="${cls} back" ${opt}><img src="img/board/citizen-back.webp" alt=""></div>`;
 }
 function renderCity(s) {
   const board = $('#board'), w = board.clientWidth || 360, bh = board.clientHeight || 400;
@@ -137,17 +137,21 @@ function renderCity(s) {
   const gap = 3;
   let html = '';
   for (const d of DIDS) {
-    const t = L[d], D = s.D[d], k = DISTRICTS[d].kind, R = game.rect(d);
+    const t = L[d], D = s.D[d], k = DISTRICTS[d].kind, R = game.rect(d), G = TILE_GEOM[k];
     const hl = T.d.has(d), sug = sugId === 'd:' + d;
-    const art = TILE_ART.includes(d) ? `<div class="art" style="background-image:url(img/tiles/${d}.jpg)"></div>` : `<div class="art drawn ${k}"></div>`;
-    let gs = ''; for (let i = 0; i < DISTRICTS[d].gs; i++) gs += i < D.g ? `<div class="g">${GUARD}</div>` : i < D.g + D.b ? `<div class="g br">${GUARD}</div>` : '<div class="g" style="opacity:.35"></div>';
-    const cs = D.cits.map(c => citHTML(c === null ? null : s.tok[c], c !== null && T.c.has(c), sugId === 'c:' + c)).join('');
+    const W = 2 * U - gap, H = U - gap; // the face is always drawn horizontally, then turned for vertical tiles
+    const pct = ([x, y, w, h]) => `left:${x / G.w * 100}%;top:${y / G.h * 100}%;width:${w / G.w * 100}%;height:${h / G.h * 100}%`;
+    let gs = ''; G.g.forEach((r, i) => { if (i < D.g) gs += `<div class="g" style="${pct(r)}">${GUARD}</div>`; else if (i < D.g + D.b) gs += `<div class="g br" style="${pct(r)}">${GUARD}</div>`; });
+    const cr = typeof G.c === 'function' ? G.c(DISTRICTS[d].cs) : G.c;
+    const cs = D.cits.map((c, i) => c === null ? '' : `<div class="cq" style="${pct(cr[i])}">${citHTML(s.tok[c], T.c.has(c), sugId === 'c:' + c)}</div>`).join('');
     const pcs = s.heroes.filter(h => h.at === d).map(h => `<div class="pc ${s.active === h.id ? 'act' : ''}" style="background-image:url(img/hero/${h.id}.jpg)" title="${HEROES[h.id].role}"></div>`).join('')
       + s.servants.filter(v => v.at === d).map(v => `<div class="pc sv" style="background-image:url(img/hero/${v.id}.jpg)" title="${SERVANTS[v.id].name}"></div>`).join('');
     html += `<div class="tile ${k} ${t.v ? 'v' : 'h'} ${hl ? 'hl' : ''} ${sug ? 'sug' : ''} ${T.d.size && !hl ? 'dim' : ''}" data-d="${d}" ${hl ? `data-opt="${cur.p.kind === 'access' ? cur.p.options.find(o => o.d === d).id : 'd:' + d}"` : ''}
       style="left:${(R.x + ox) * U + gap / 2}px;top:${(R.y + oy) * U + gap / 2}px;width:${R.w * U - gap}px;height:${R.h * U - gap}px">
-      ${art}<div class="name">${DISTRICTS[d].short}</div><div class="gs">${gs}</div><div class="cs">${cs}</div><div class="pcs">${pcs}</div>
-      ${s.raids.includes(d) ? '<div class="badge raid">RAID</div>' : ''}${s.riotTok.includes(d) ? '<img class="badge riot" src="img/ui/riot.png" alt="Riot">' : ''}</div>`;
+      <div class="face" style="width:${W}px;height:${H}px;background-image:url(img/board/${d}.webp)">
+        ${gs}${cs}<div class="pcs" style="${pct(G.window)}">${pcs}</div>
+        ${s.raids.includes(d) ? '<div class="badge raid">RAID</div>' : ''}${s.riotTok.includes(d) ? '<img class="badge riot" src="img/ui/riot.png" alt="Riot">' : ''}
+      </div></div>`;
   }
   for (const o of T.place) { const p = o.place, w2 = p.v ? 1 : 2, h2 = p.v ? 2 : 1;
     html += `<div class="ghost" data-opt="${o.id}" style="left:${(p.x + ox) * U + 2}px;top:${(p.y + oy) * U + 2}px;width:${w2 * U - 4}px;height:${h2 * U - 4}px"></div>`; }
@@ -168,7 +172,7 @@ function optionHTML(o, p) {
   if (o.card === 'access') {
     const d = o.d, k = DISTRICTS[d].kind, D = game.s.D[d];
     const cost = p.kind === 'access' && p.hero ? game.route(game.hero(p.hero), d).cost : null;
-    const pic = TILE_ART.includes(d) ? `<div class="pic" style="background-image:url(img/tiles/${d}.jpg)"></div>` : `<div class="pic drawn ${k}">${DISTRICTS[d].short[0]}</div>`;
+    const pic = `<div class="pic" style="background-image:url(img/board/${d}.webp)"></div>`;
     return `<div class="card ${sug}" data-opt="${o.id}">${o.hero && o.hero !== p.hero ? `<img class="hp" src="img/hero/${o.hero}.jpg">` : ''}${pic}<b>${DISTRICTS[d].short}</b>
       <small>${cost !== null ? `${cost} Trust to go` : ''}${D.g ? ` · ${D.g}🛡` : ''}</small></div>`;
   }
@@ -176,7 +180,7 @@ function optionHTML(o, p) {
   if (o.heroCard) { const h = game.hero(o.heroCard);
     return `<div class="card ${sug}" data-opt="${o.id}"><div class="pic" style="background-image:url(img/hero/${o.heroCard}.jpg);height:80px;background-size:contain;background-repeat:no-repeat"></div><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
   if (o.cit !== undefined) { const t = game.s.tok[o.cit];
-    return `<div class="card cit ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<div class="back sq"></div>'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
+    return `<div class="card cit ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<img src="img/board/citizen-back.webp">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
   return `<button class="opt ${o.small ? 'small' : ''} ${sug}" data-opt="${o.id}">${o.cost !== undefined ? `<span class="cost">${o.cost}✦</span>` : ''}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</button>`;
 }
 function renderPanel(s) {
@@ -209,12 +213,12 @@ function districtSheet(d) {
   const s = game.s, D = s.D[d], cits = game.citsIn(d);
   const acts = { central: 'Rouse the Square: Discontent + (Citizens − Guards).', nexus: 'Reposition a District, or give any Hero 3 free Trust.',
     tower: 'Cancel a published Directive, or give back a forfeited Access card.', citadel: 'Discard a Directive from the Machine\'s hand, or free an arrested Citizen.' };
-  openSheet(DISTRICTS[d].name, `
+  openSheet(DISTRICTS[d].name, `<img src="img/board/${d}.webp" style="width:100%;max-width:520px;display:block;margin:0 auto 8px">
     <p>${DISTRICTS[d].kind === 'minor' ? 'Minor District — Heroes can take the <b>Incitement</b> Action here (Discontent +1).' : 'Major District — Hero Special Action: ' + acts[d]}</p>
     <p><b>Guards:</b> ${D.g} working${D.b ? `, ${D.b} broken` : ''} (room for ${DISTRICTS[d].gs}). Leaving costs <b>${game.costGuards(d)} Trust</b>.</p>
     <p><b>Connected to:</b> ${game.nbrs(d).map(n => DISTRICTS[n].name).join(', ')}.</p>
     <h3>Famous Citizens (${cits.length}/${DISTRICTS[d].cs})</h3>
-    <div class="dist-cits">${cits.map(t => `<div class="card cit">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<div class="back sq"></div>'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${t.rev ? (game.isActive(t) ? 'revealed · active' : 'revealed') : t.ident ? (game.isActive(t) ? 'identified · active' : 'identified') : 'face-down'}</small></div>`).join('') || '<i>none</i>'}</div>
+    <div class="dist-cits">${cits.map(t => `<div class="card cit">${t.ident || t.rev ? `<img src="img/cit/${t.k}.jpg">` : '<img src="img/board/citizen-back.webp">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${t.rev ? (game.isActive(t) ? 'revealed · active' : 'revealed') : t.ident ? (game.isActive(t) ? 'identified · active' : 'identified') : 'face-down'}</small></div>`).join('') || '<i>none</i>'}</div>
     ${s.riotTok.includes(d) ? '<p>✊ A Riot already succeeded here.</p>' : ''}${s.raids.includes(d) ? '<p style="color:#ff8a70">⚠ Raid token: any Hero who ends their move here is detained.</p>' : ''}`);
 }
 function eventSheet() {

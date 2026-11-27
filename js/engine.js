@@ -2,8 +2,8 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=2';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=2';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=3';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=3';
 
 export function makeRng(seed) {
   let a = seed >>> 0;

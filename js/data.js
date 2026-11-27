@@ -17,8 +17,6 @@ export const DISTRICTS = {
 export const DIDS = Object.keys(DISTRICTS);
 export const MINORS = DIDS.filter(d => DISTRICTS[d].kind === 'minor');
 export const MAJORS = DIDS.filter(d => DISTRICTS[d].kind === 'major');
-// Districts we have real tile art for (cut from the rulebook); the others get a drawn panel.
-export const TILE_ART = ['citadel', 'tower', 'nexus', 'central', 'art', 'science'];
 
 // City layouts from the Reference Guide (p. 10). Tiles are 2×1 units; v = placed vertically.
 // Two Districts are connected when their tiles share part of an edge.
@@ -139,4 +137,14 @@ export const DIRECTIVES = {
   reinforce:  { name: 'Reinforce',  text: 'Every District counts 1 extra Guard when a Riot is resolved.' },
   resettle:   { name: 'Resettle',   text: 'Once per round the Great Machine may move 1 Citizen from any District to any other, for free.' },
   shadow:     { name: 'Shadow',     text: 'Servants count as Guards for the Trust Heroes pay to move and take Actions.' },
+};
+
+// Where the printed squares are on the tile pictures in img/board/ (pixels of that picture, x/y/w/h).
+// Minor tiles are 1080×533 (built by tools/build-board.py); Major tiles are the rulebook's 536×277 pictures.
+// Major Citizen squares are right-aligned, so Districts with fewer squares just use the rightmost ones.
+export const TILE_GEOM = {
+  minor: { w: 1080, h: 533, g: [0, 1, 2, 3, 4].map(k => [5, 108 + 67 * k, 70, 58]), c: [0, 1, 2, 3, 4, 5].map(k => [96 + 144 * k, 362, 136, 132]),
+    window: [110, 40, 870, 300] },
+  major: { w: 536, h: 277, g: [0, 1, 2, 3].map(k => [13, 23 + 37 * k, 27, 27]), c: (n) => Array.from({ length: n }, (_, i) => [450 - 70 * (n - 1 - i), 183, 68, 63]),
+    window: [60, 40, 330, 170] },
 };

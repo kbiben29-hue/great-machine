@@ -23,9 +23,15 @@ explains how it works but doesn't print the card texts. Only Normal Preset 1 is 
 ## Pictures and rules
 
 The rules text in the app is our own summary of the official Game Rules and Reference Guide, which Tabletopia hosts.
-The pictures (Major District art, the Art and Science District art, Hero and Servant portraits, Citizen tokens, Directive
-icons, dice, the Progress Board) are cut from those PDFs by `tools/extract-art.py`. Art © CrowD Games.
-The Commerce, Industrial and Velvet Districts have no clean tile picture in the rulebooks, so they're drawn plainly for now.
+All the pictures come from those PDFs. Art © CrowD Games.
+
+- `tools/build-board.py` makes the District tiles in `img/board/`. The 4 Major tiles are the rulebook's own pictures.
+  The rulebook only has one clean Minor tile (Science), so its frame is used as a template for the other four. Each gets
+  its own art: the Art and Commerce illustrations from the Reference Guide, and the Industrial and Velvet art from the
+  setup photo (Velvet is a little blurry where a miniature had to be patched out). The Citizen token back and the green table come from there too.
+- `tools/extract-art.py` cuts out the Hero and Servant portraits, Citizen tokens, Directive icons, dice and the Progress Board.
+- Pieces sit on the printed squares: yellow Guards in the Guard squares, Citizen tokens in the Citizen squares. The square
+  positions are `TILE_GEOM` in `js/data.js`.
 
 The rulebook doesn't say how many faces of the Escape die are handcuffs. The app uses 2 out of 6 (`ESCAPE` in `js/data.js`).
 

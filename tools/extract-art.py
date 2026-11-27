@@ -8,7 +8,7 @@
 Needs poppler-utils (pdfimages, pdftoppm) and Pillow.
 """
 import os, subprocess, sys, tempfile
-from PIL import Image
+from PIL import Image, ImageDraw
 
 rules, ref = sys.argv[1], sys.argv[2]
 OUT = os.path.join(os.path.dirname(__file__), '..', 'img')
@@ -24,6 +24,13 @@ def img(prefix, n, mask=False):
         im = im.convert('RGBA'); im.putalpha(m)
     return im
 
+def cutout(im, tol=70):
+    """White page background around a picture → transparent (flood fill from the corners)."""
+    im = im.convert('RGBA'); w, h = im.size
+    for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+        if sum(im.getpixel(xy)[:3]) > 690: ImageDraw.floodfill(im, xy, (255, 255, 255, 0), thresh=tol)
+    return im
+
 def save(im, path, w=None, q=82):
     if w and im.width > w:
         im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
@@ -34,19 +41,7 @@ def save(im, path, w=None, q=82):
 
 extract(rules, 'r'); extract(ref, 'f')
 
-# District picture panels (the art part of each tile; the app draws the frame, squares and pieces itself)
-panels = {'nexus': 525, 'citadel': 527, 'tower': 529, 'central': 536}
-for d, n in panels.items():
-    t = img('r', n)
-    save(t.crop((44, 16, 512, 176)), f'tiles/{d}.jpg', 640)
-    save(t.crop((476, 2, 532, 58)), f'tiles/{d}-icon.png')
-art = img('r', 657)
-save(art.crop((62, 20, 310, 92)), 'tiles/art.jpg', 640)
-save(art.crop((272, 22, 306, 56)), 'tiles/art-icon.png')
-subprocess.run(['pdftoppm', '-r', '200', '-png', '-f', '4', '-l', '4', rules, os.path.join(tmp, 'p4')], check=True)
-p4 = Image.open(os.path.join(tmp, 'p4-04.png')).convert('RGB')
-save(p4.crop((930, 1500, 1565, 1700)), 'tiles/science.jpg', 640)
-save(p4.crop((1488, 1478, 1562, 1552)), 'tiles/science-icon.png')
+# District tiles: see tools/build-board.py
 
 # Famous Citizen tokens (1 Artist … 5 Noble, T = Traitor)
 for k, n in zip(['1', '2', '3', '4', '5', 'T'], [705, 707, 709, 721, 723, 725]):
@@ -68,10 +63,10 @@ for d, n in zip(['confiscate', 'levy', 'mechanize', 'optimize', 'pacify', 'provo
 dice = img('r', 635)
 # Six faces of the Assault die, left to right: 2, 2, 3, 3, 4, shield (positions in the 512px picture).
 for (x0, x1), name in zip([(0, 84), (168, 252), (330, 414), (428, 512)], ['a2', 'a3', 'a4', 'shield']):
-    save(dice.crop((round(x0 * dice.width / 512), 0, round(x1 * dice.width / 512), dice.height)), f'ui/die-{name}.png')
-save(img('r', 594), 'ui/escape-run.png', 160)
-save(img('r', 596), 'ui/escape-cuffs.png', 160)
-save(img('r', 361), 'ui/trust.png', 200)
-save(img('r', 741), 'ui/riot.png', 160)
+    save(cutout(dice.crop((round(x0 * dice.width / 512), 0, round(x1 * dice.width / 512), dice.height))), f'ui/die-{name}.png')
+save(cutout(img('r', 594)), 'ui/escape-run.png', 160)
+save(cutout(img('r', 596)), 'ui/escape-cuffs.png', 160)
+save(cutout(img('r', 361)), 'ui/trust.png', 200)
+save(cutout(img('r', 741)), 'ui/riot.png', 160)
 save(img('r', 171), 'ui/progress.jpg', 700)
 print('done')
