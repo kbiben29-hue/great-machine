@@ -66,8 +66,7 @@ h1, h2, h3, .cz { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; 
 .tile .cq { position: absolute; }
 .tok { position: absolute; inset: 1.5%; }
 .tok img { width: 100%; height: 100%; display: block; }
-.tok .turned { transform: rotate(-90deg); }           /* notch moves from top-left to bottom-left: the green dot shows */
-.tok .peek { position: absolute; left: 30%; top: 8%; width: 62%; height: 62%; border-radius: 3px; }
+.tok .turned { transform: rotate(90deg); }            /* face's notch moves from bottom-right to bottom-left: the green dot shows */
 .tok.rev.off img { opacity: .55; }
 .tok.hl, .tok.sug { cursor: pointer; z-index: 5; }
 .tok.hl::before, .tok.sug::before { content: ''; position: absolute; inset: -3px; border-radius: 4px; pointer-events: none; }

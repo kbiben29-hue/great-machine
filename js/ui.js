@@ -1,9 +1,9 @@
-import { Game, roman, pct } from './engine.js?v=7';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=7';
-import { COACH } from './coach.js?v=7';
-import { RULES } from './rules.js?v=7';
-import { suggest } from './ai.js?v=7';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=7';
+import { Game, roman, pct } from './engine.js?v=8';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=8';
+import { COACH } from './coach.js?v=8';
+import { RULES } from './rules.js?v=8';
+import { suggest } from './ai.js?v=8';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=8';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -172,11 +172,12 @@ function targets() {
 function citHTML(t, hl, sug) {
   // Tokens fill their printed square and turn like the real ones, so the right corner of the square shows through:
   // face-down = token outline (top-left), identified = green dot (bottom-left), face-up = portrait outline (bottom-right).
-  // An identified token is still face-down on the table; the small face on it is your secret note of who it is.
+  // An identified token shows its face (the other side of the same token, same size), turned so its notch sits over the
+  // green dot; a revealed one lies face-up the normal way round.
   const opt = hl ? `data-opt="c:${t.id}"` : '';
   const cls = `tok ${hl ? 'hl' : ''} ${sug ? 'sug' : ''}`;
   if (t.rev) return `<div class="${cls} rev ${game.isActive(t) ? '' : 'off'}" ${opt}><img src="img/cit/${t.k}.png" alt=""></div>`;
-  if (t.ident) return `<div class="${cls} idn" ${opt}><img class="turned" src="img/cit/back.png" alt=""><img class="peek" src="img/cit/${t.k}.png" alt=""></div>`;
+  if (t.ident) return `<div class="${cls} idn" ${opt}><img class="turned" src="img/cit/${t.k}.png" alt=""></div>`;
   return `<div class="${cls} back" ${opt}><img src="img/cit/back.png" alt=""></div>`;
 }
 function renderCity(s) {
