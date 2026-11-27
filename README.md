@@ -25,7 +25,7 @@ explains how it works but doesn't print the card texts. Only Normal Preset 1 is 
 The rules text in the app is our own summary of the official Game Rules and Reference Guide, which Tabletopia hosts.
 All the pictures come from those PDFs. Art © CrowD Games.
 
-- `tools/build-board.py` makes the District tiles in `img/board/`. The 4 Major tiles are the rulebook's own pictures.
+- `tools/build-board.py` makes the District tiles in `img/board/` (PNG, since an iPhone showed the WebP and CSS-background versions blank). The 4 Major tiles are the rulebook's own pictures.
   The rulebook only has one clean Minor tile (Science), so its frame is used as a template for the other four. Each gets
   its own art: the Art and Commerce illustrations from the Reference Guide, and the Industrial and Velvet art from the
   setup photo (Velvet is a little blurry where a miniature had to be patched out). The Citizen token back and the green table come from there too.

@@ -38,7 +38,9 @@ def transparent_outside(im, tol=40, seeds=None):
     out = im.convert('RGBA'); out.putalpha(Image.fromarray(a)); return out
 
 def save(im, name):
-    im.save(os.path.join(OUT, name + '.webp'), quality=84, method=6)
+    # PNG at phone size (an iPhone wouldn't show the WebP versions)
+    s = im if im.width <= 720 else im.resize((720, round(im.height * 720 / im.width)), Image.LANCZOS)
+    s.convert('RGBA').quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(os.path.join(OUT, name + '.png'), optimize=True)
 
 # ── Major Districts ──
 for d, n in {'nexus': 525, 'citadel': 527, 'tower': 529, 'central': 536}.items():
