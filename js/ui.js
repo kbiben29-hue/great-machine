@@ -1,11 +1,11 @@
-import { Game, roman, pct } from './engine.js?v=16';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=16';
-import { COACH } from './coach.js?v=16';
-import { RULES } from './rules.js?v=16';
-import { suggest } from './ai.js?v=16';
-import { askGemini } from './gemini.js?v=16';
-import { systemPrompt, describeGame, md } from './ask.js?v=16';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=16';
+import { Game, roman, pct } from './engine.js?v=17';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=17';
+import { COACH } from './coach.js?v=17';
+import { RULES } from './rules.js?v=17';
+import { suggest } from './ai.js?v=17';
+import { askGemini } from './gemini.js?v=17';
+import { systemPrompt, describeGame, md } from './ask.js?v=17';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=17';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -270,7 +270,11 @@ function optionHTML(o, p) {
       else if (game.servantsIn(d).length) warn = 'A Servant is there';
       else if (game.s.riotTok.includes(d)) warn = 'Riot already done';
     }
-    return `<div class="card hcard ${sug}" data-opt="${o.id}">${o.hero && o.hero !== p.hero ? `<img class="hp" src="img/hero/${o.hero}.jpg">` : ''}${pic}<b>${DISTRICTS[d].short}</b>
+    // The real Access card (photographed from the game), with the cost line over its foot.
+    const owner = o.hero || p.hero;
+    if (owner) return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${owner}-${d}.jpg" alt="${DISTRICTS[d].name}" draggable="false">
+      ${line || warn ? `<div class="foot">${line ? `<small>${line}</small>` : ''}${warn ? `<small class="warn">${warn}</small>` : ''}</div>` : ''}</div>`;
+    return `<div class="card hcard ${sug}" data-opt="${o.id}">${pic}<b>${DISTRICTS[d].short}</b>
       <small>${line}</small>${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
   }
   if (o.dir) return `<div class="card dir hcard ${sug}" data-opt="${o.id}"><img src="img/dir/${o.dir}.jpg" alt=""><b>${DIRECTIVES[o.dir].name}</b><small>${DIRECTIVES[o.dir].text}</small></div>`;
