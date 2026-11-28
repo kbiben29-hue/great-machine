@@ -1,11 +1,11 @@
-import { Game, roman, pct } from './engine.js?v=13';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=13';
-import { COACH } from './coach.js?v=13';
-import { RULES } from './rules.js?v=13';
-import { suggest } from './ai.js?v=13';
-import { askGemini } from './gemini.js?v=13';
-import { systemPrompt, describeGame, md } from './ask.js?v=13';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=13';
+import { Game, roman, pct } from './engine.js?v=16';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=16';
+import { COACH } from './coach.js?v=16';
+import { RULES } from './rules.js?v=16';
+import { suggest } from './ai.js?v=16';
+import { askGemini } from './gemini.js?v=16';
+import { systemPrompt, describeGame, md } from './ask.js?v=16';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=16';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -66,13 +66,14 @@ function start(opts, answers = []) {
     ask: (p) => new Promise(res => {
       ui.step++;
       if (replay.length) { const a = replay.shift(); if (p.options.some(o => o.id === a)) return res(a); replay = []; }
-      cur = { p, res };
+      cur = { p, res }; ui.raised = null;
       if (ui.guide) { // the guided first game: the move to make, why, and any pages to read first
         const sg = suggest(game, p), st = STEPS[ui.step] || {};
         ui.hint = { id: sg.id, why: st.x || sg.why || 'Tap the glowing choice.' }; ui.showHint = true;
         ui.pages = [...(ui.step === 0 ? INTRO : []), ...(st.before || [])];
         if (ui.pages.length) ui.coachMin = false;
       } else { ui.showHint = false; ui.hint = ui.tutorial ? suggest(game, p) : null; }
+      if (ui.showHint && ui.hint) ui.raised = ui.hint.id;
       render();
     }),
     log: () => { if (!replay.length) scheduleRender(); },
@@ -240,6 +241,22 @@ function renderHeroes(s) {
       <small class="loc">${DISTRICTS[h.at].short}${goingTo(s, h) ? ' → ' + DISTRICTS[h.choice].short : ''}</small></div></div>`;
   }).join(''));
 }
+// Every choice is a card in your hand. Action cards use the game's own pictures.
+const ACTION_ART = {
+  incite: ['img/ui/progress.jpg', 'cover'], attack: ['img/ui/die-a3.png', 'contain'], identify: ['img/cit/back.png', 'contain'],
+  movecit: ['img/cit/3.png', 'contain'], riot: ['img/ui/riot.png', 'contain'], gain: ['img/ui/trust1.png', 'contain'],
+  physician: ['img/hero/physician.jpg', 'contain'],
+};
+const ACTION_TILE = { 'sp:central': 'central', 'sp:repos': 'nexus', 'sp:trust3': 'nexus', 'sp:cancel': 'tower', 'sp:retrieve': 'tower',
+  'sp:discard': 'citadel', 'sp:free': 'citadel', 'ev:amnesty': 'citadel', 'ev:execution': 'tower' };
+const isSmall = (o) => o.small || ['done', 'end', 'no'].includes(o.id);
+function actionCard(o, p, sug) {
+  const left = o.cost !== undefined && p.hero && o.id !== 'attack' ? game.hero(p.hero).trust - o.cost : null;
+  const art = ACTION_TILE[o.id] ? `<div class="pic">${tileImg(ACTION_TILE[o.id])}</div>`
+    : ACTION_ART[o.id] ? `<div class="pic art ${ACTION_ART[o.id][1]}"><img src="${ACTION_ART[o.id][0]}" alt=""></div>` : '<div class="pic"></div>';
+  const cost = o.cost === undefined ? '' : `<span class="ccost">${o.cost || 'free'}${o.cost ? '<img class="coin" src="img/ui/trust1.png" alt="">' : ''}</span>`;
+  return `<div class="card act hcard ${sug}" data-opt="${o.id}">${cost}${art}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}${left !== null && o.cost ? ` · ${left} left` : ''}</small>` : ''}</div>`;
+}
 function optionHTML(o, p) {
   const sug = ui.showHint && ui.hint && ui.hint.id === o.id ? 'sug' : '';
   if (o.card === 'access') {
@@ -253,30 +270,49 @@ function optionHTML(o, p) {
       else if (game.servantsIn(d).length) warn = 'A Servant is there';
       else if (game.s.riotTok.includes(d)) warn = 'Riot already done';
     }
-    return `<div class="card ${sug}" data-opt="${o.id}">${o.hero && o.hero !== p.hero ? `<img class="hp" src="img/hero/${o.hero}.jpg">` : ''}${pic}<b>${DISTRICTS[d].short}</b>
+    return `<div class="card hcard ${sug}" data-opt="${o.id}">${o.hero && o.hero !== p.hero ? `<img class="hp" src="img/hero/${o.hero}.jpg">` : ''}${pic}<b>${DISTRICTS[d].short}</b>
       <small>${line}</small>${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
   }
-  if (o.dir) return `<div class="card dir ${sug}" data-opt="${o.id}"><img src="img/dir/${o.dir}.jpg" alt=""><b>${DIRECTIVES[o.dir].name}</b><small>${DIRECTIVES[o.dir].text}</small></div>`;
+  if (o.dir) return `<div class="card dir hcard ${sug}" data-opt="${o.id}"><img src="img/dir/${o.dir}.jpg" alt=""><b>${DIRECTIVES[o.dir].name}</b><small>${DIRECTIVES[o.dir].text}</small></div>`;
   if (o.heroCard) { const h = game.hero(o.heroCard);
-    return `<div class="card ${sug}" data-opt="${o.id}"><img src="img/hero/${o.heroCard}.jpg" alt="" style="width:76px;height:76px;margin:6px auto 0;display:block;border-radius:50%"><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
+    return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${o.heroCard}.jpg" alt="" style="width:76px;height:76px;margin:6px auto 0;display:block;border-radius:50%"><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
   if (o.cit !== undefined) { const t = game.s.tok[o.cit];
-    return `<div class="card cit ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
+    return `<div class="card cit hcard ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
+  if (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) { const d = o.id.slice(2); // a District to pick (not a trip)
+    return `<div class="card hcard ${sug}" data-opt="${o.id}"><div class="pic">${tileImg(d)}</div><b>${DISTRICTS[d].short}</b><small>${esc(o.label.replace(DISTRICTS[d].name, '').replace(/[()]/g, '').trim())}</small></div>`; }
+  if (p.kind === 'action' && !isSmall(o)) return actionCard(o, p, sug);
+  if (o.id.startsWith('n:')) return `<button class="coinbtn ${sug}" data-opt="${o.id}"><img src="img/ui/trust1.png" alt=""><b>${o.id.slice(2)}</b>${o.sub ? `<small>${esc(o.sub.replace(' to break it', ''))}</small>` : ''}</button>`;
   const left = o.cost !== undefined && p.hero && o.id !== 'attack' ? game.hero(p.hero).trust - o.cost : null;
   return `<button class="opt ${o.small ? 'small' : ''} ${sug}" data-opt="${o.id}">${o.cost !== undefined ? `<span class="cost">${o.cost ? o.cost : 'free'}<img class="coin" src="img/ui/trust1.png" alt=""></span>` : ''}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}${left !== null && o.cost ? ` · ${left} left` : ''}</small>` : ''}</button>`;
+}
+// Lay the cards out as a fanned hand. Tap a card to lift it; tap it again to play it.
+function handHTML(items) {
+  const n = items.length, W = Math.max(280, ($('#panel')?.clientWidth || 360) - 20), cw = n > 6 ? 80 : 88;
+  const step = n > 1 ? Math.min(cw + 8, (W - cw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + cw)) / 2;
+  return `<div class="hand" style="--cw:${cw}px;width:${W}px">${items.map(({ o, html }, i) => {
+    const off = i - (n - 1) / 2, up = ui.raised === o.id;
+    const tf = up ? 'translateY(-20px) scale(1.05)' : `rotate(${(off * (step < cw ? 2 : 1)).toFixed(1)}deg) translateY(${(off * off * (step < cw ? 1 : .4)).toFixed(1)}px)`;
+    return html.replace('class="card', `style="left:${(x0 + i * step).toFixed(1)}px;transform:${tf};z-index:${up ? 99 : i + 1}" class="card ${up ? 'up' : ''}`);
+  }).join('')}</div>`;
 }
 function renderPanel(s) {
   const panel = $('#panel');
   let html = '';
-  const recent = game.lines.filter(l => l.round === s.round && l.cls !== 'round').slice(-4);
+  const recent = game.lines.filter(l => l.round === s.round && l.cls !== 'round').slice(cur && !s.winner ? -2 : -4);
   if (recent.length) html += `<div class="feed">${recent.map(l => `<div class="${l.cls}">${esc(l.text)}</div>`).join('')}</div>`;
   if (s.winner) {
     html += `<div class="over"><h2 class="cz" style="color:${s.winner === 'heroes' ? 'var(--green)' : 'var(--red)'}">${s.winner === 'heroes' ? 'Revolution! You win.' : 'The Great Machine wins.'}</h2>
       <p>${s.winner === 'heroes' ? `${game.riotCount()} successful Riots in ${s.round} rounds.` : `The Master Plan reached XII in round ${s.round}.`}</p>
       <button class="btn" data-a="setup">${ui.guide ? 'New game' : 'Play again'}</button><button class="btn alt" data-a="undo">↶ Undo last move</button><button class="btn alt" data-a="log">Read the log</button></div>`;
   } else if (cur) {
-    const p = cur.p, cards = p.options.filter(o => o.card || o.dir || o.heroCard || o.cit !== undefined), rest = p.options.filter(o => !cards.includes(o));
+    const p = cur.p;
+    const isCard = (o) => !isSmall(o) && (o.card || o.dir || o.heroCard || o.cit !== undefined || (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) || p.kind === 'action');
+    const cards = p.options.filter(isCard), coins = p.options.filter(o => o.id.startsWith('n:')), place = p.options.filter(o => o.place);
+    const rest = p.options.filter(o => !cards.includes(o) && !coins.includes(o) && !place.includes(o));
     html += `${ui.save.answers.length ? '<button class="undo" data-a="undo">↶ Undo</button>' : ''}<button class="undo" data-a="ask">💬 Ask</button><div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
-    if (cards.length) html += `<div class="cards">${cards.map(o => optionHTML(o, p)).join('')}</div>`;
+    if (cards.length) html += handHTML(cards.map(o => ({ o, html: optionHTML(o, p) })));
+    if (coins.length) html += `<div class="coins">${coins.map(o => optionHTML(o, p)).join('')}</div>`;
+    if (place.length) html += '<p class="dim" style="margin:4px 0">Tap a glowing outline on the board.</p>';
     if (rest.length) html += `<div class="opts">${rest.map(o => optionHTML(o, p)).join('')}</div>`;
     if (ui.hint && !ui.guide) html += `<div class="hintbar"><button class="btn small alt" data-a="hint">${ui.showHint ? 'Hide hint' : '💡 Hint'}</button></div>`;
   } else html += '<div class="prompt" style="color:var(--dim)">…</div>';
@@ -396,7 +432,10 @@ function banner(html) { const b = document.createElement('div'); b.className = '
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-opt],[data-a],[data-hero],[data-plan],[data-tut],[data-z],[data-d]');
   if (!t) { if (e.target === sheet) closeSheet(); return; }
-  if (t.dataset.opt && cur && !sheet.contains(t)) return answer(t.dataset.opt);
+  if (t.dataset.opt && cur && !sheet.contains(t)) {
+    if (t.classList.contains('hcard') && ui.raised !== t.dataset.opt) { ui.raised = t.dataset.opt; return render(); } // first tap lifts it
+    return answer(t.dataset.opt);
+  }
   const a = t.dataset.a;
   if (t.dataset.z) { ui.zoom = Math.max(0.7, Math.min(2.2, ui.zoom * (t.dataset.z === '1' ? 1.25 : 0.8))); store.set('gm:zoom', ui.zoom); $('#city')._h = null; return render(); }
   if (t.dataset.plan) { pick.plan = +t.dataset.plan; return setup(); }
@@ -418,7 +457,7 @@ document.addEventListener('click', (e) => {
     case 'rules': return openSheet('Rules', RULES);
     case 'close': return closeSheet();
     case 'gotit': ui.note = null; return render();
-    case 'hint': ui.showHint = !ui.showHint; $('#city')._h = null; return render();
+    case 'hint': ui.showHint = !ui.showHint; if (ui.showHint && ui.hint) ui.raised = ui.hint.id; $('#city')._h = null; return render();
     case 'doit': if (ui.hint && cur) answer(ui.hint.id); return;
     case 'log': return logSheet();
     case 'menu': return menuSheet();

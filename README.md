@@ -20,6 +20,8 @@ You lead three Heroes against the Great Machine, which the computer plays using 
 - **The City:** Normal Preset 1. Repositioning Districts follows the full rules: a free side, at least 2 connections, and the Two Route Principle.
 - **A fair Great Machine.** The AI never looks at your chosen Access cards or at Citizens you identified. It guesses
   where you'll go from the board, as a real player would (`js/ai.js`, `predict`).
+- **Your choices are a hand of cards** (like King's Crown): Access cards, Action cards with the game's art and Trust cost,
+  Directives, Citizens and Heroes. Tap a card to lift it, tap it again to play it. The hint lifts the suggested one.
 - **↶ Undo** (next to every question, and in ☰) takes back your last choice, as many times as you like, even after a
   reload. The game is seeded, so undoing replays everything else exactly, with the same dice and the same Machine.
 - Where the Machine acted this round gets a dashed red outline; tap the District to see what it did there. Access

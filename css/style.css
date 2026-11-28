@@ -100,7 +100,7 @@ h1, h2, h3, .cz { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; 
 .tr { color: var(--gold); font-weight: 600; }
 
 /* ── panel ── */
-#panel { flex: none; max-height: 40dvh; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px 10px; }
+#panel { flex: none; max-height: 46dvh; overflow-y: auto; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 10px 10px; }
 .note { background: #233236; border: 1px solid #3f6a6e; border-radius: 10px; padding: 6px 9px; margin-bottom: 6px; font-size: 13.5px; line-height: 1.3; }
 .note h3 { margin: 0 0 3px; font-size: 14px; color: #9fe0df; display: flex; justify-content: space-between; align-items: center; }
 .note .x { background: none; border: 1px solid #3f6a6e; border-radius: 6px; padding: 1px 8px; font-size: 12px; cursor: pointer; color: #9fe0df; }
@@ -177,7 +177,7 @@ h1, h2, h3, .cz { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; 
 .look { outline: 3px solid #7ff0ee !important; outline-offset: 2px; border-radius: 8px; box-shadow: 0 0 16px #7ff0ee; animation: lookpulse 1.2s infinite; }
 @keyframes lookpulse { 50% { box-shadow: 0 0 4px #7ff0ee; } }
 .toast { position: fixed; left: 50%; bottom: calc(30% + var(--sb)); transform: translateX(-50%); z-index: 70; background: #000e; color: #fff; border: 1px solid var(--gold); border-radius: 10px; padding: 8px 12px; font-size: 14px; max-width: 90vw; text-align: center; }
-.feed { max-height: 56px; }
+.feed { max-height: 40px; font-size: 12.5px; }
 .opt.sug, .card.sug { animation: sugpulse 1.1s infinite; }
 @keyframes sugpulse { 50% { box-shadow: 0 0 0 2px #fff, 0 0 2px #fff8; } }
 
@@ -208,3 +208,33 @@ img.coin { width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-right:
 .askmsg { color: #ffb08a; }
 .dim { color: var(--dim); }
 .sheet a { color: #9fe0df; }
+
+/* ── the hand: every choice is a card, fanned like King's Crown ── */
+.hand { position: relative; height: 128px; margin: 26px auto 2px; }
+.hand .card { position: absolute; bottom: 0; width: var(--cw); height: 120px; overflow: hidden; transform-origin: 50% 100%; transition: transform .16s, box-shadow .16s;
+  box-shadow: 0 6px 14px #000c; background: linear-gradient(#221a12, #120d09); border: 2px solid #5a4422; display: flex; flex-direction: column; }
+.hand .card .pic { height: 44px; flex: none; }
+.hand .card.up { overflow: visible; }
+.hand .card.up { box-shadow: 0 0 0 2px var(--gold), 0 10px 24px #000; border-color: var(--gold); }
+.hand .card.up::after { content: 'Tap again to play'; position: absolute; left: -10px; right: -10px; top: -19px; text-align: center; font-size: 11.5px; color: var(--gold); white-space: nowrap; }
+.hand .card.sug { border-color: #fff; }
+.hand .card b { font-size: 11px; line-height: 1.15; padding: 3px 3px 0; }
+.hand .card small { font-size: 10.5px; line-height: 1.18; padding: 1px 4px 4px; }
+.hand .card.dir { width: calc(var(--cw) + 12px); background: #efe2b0; border-color: #9a7a30; }
+.hand .card.dir small { font-size: 10.5px; }
+.hand .card.cit img { width: 58%; height: auto; margin: 6px auto 0; }
+.card.act .pic.art { display: flex; align-items: center; justify-content: center; background: radial-gradient(#3a2a18, #1a120b); }
+.card.act .pic.art img { width: 100%; height: 100%; }
+.card.act .pic.art.contain img { object-fit: contain; padding: 4px; }
+.card.act .pic.art.cover img { object-fit: cover; }
+.card .ccost { position: absolute; top: 2px; right: 2px; z-index: 2; background: #2a1a0c; border: 1.5px solid var(--gold); border-radius: 12px; padding: 1px 6px; font: 600 13px 'Cinzel', serif; color: var(--gold); display: flex; align-items: center; gap: 2px; box-shadow: 0 2px 6px #000; }
+.coins { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 6px 0; }
+.coinbtn { width: 66px; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; position: relative; padding: 0; }
+.coinbtn img { width: 52px; height: 52px; }
+.coinbtn b { position: absolute; top: 12px; left: 0; right: 0; font: 700 20px 'Cinzel', serif; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+.coinbtn small { font-size: 11.5px; color: var(--dim); }
+.coinbtn.sug img { filter: none; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 0 12px #fff; }
+.opts .opt { flex: 0 1 auto; }
+.hand .card { text-align: left; }
+.hand .card b, .hand .card small { padding-left: 6px; }
+.hand .card.up { text-align: center; }

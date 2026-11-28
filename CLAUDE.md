@@ -15,7 +15,9 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   Never `h.choice`, `h.hand` or an unrevealed `t.k`. `predict()` guesses Hero destinations. `suggest()`/`heroBot()` are the
   Revolutionary side (tutorial hints and tests); those may use what the Heroes know.
 - `js/ui.js` renders from state. Status bar, event ribbon, `#city` (absolute tiles sized by `--u`), hero strip, and `#panel`
-  (coach note, recent log, prompt, options as cards or buttons, Hint / Do it for me). `targets()` maps the prompt onto the board
+  (recent log, prompt, and the choices as a fanned hand of cards via `handHTML`: Access, Action (`actionCard`, art from
+  `ACTION_ART`/`ACTION_TILE`), District, Directive, Hero and Citizen cards; tap lifts (`ui.raised`), tap again plays.
+  Trust amounts are coins; Skip/Done stay small buttons). `targets()` maps the prompt onto the board
   (tiles, Citizen squares, ghost outlines for repositioning, hero chips). `set()` only rewrites a container if its HTML changed.
   Answers are recorded in `localStorage` `gm:save` and replayed with the same seed to resume. Undo = `start()` again with
   one answer fewer. `s.gmMarks` lists the Districts the Machine touched this round (`mark()` in the engine).
