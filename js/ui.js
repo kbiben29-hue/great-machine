@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=19';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=19';
-import { COACH } from './coach.js?v=19';
-import { RULES } from './rules.js?v=19';
-import { suggest } from './ai.js?v=19';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=19';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=19';
-import { askGemini } from './gemini.js?v=19';
-import { systemPrompt, describeGame, md } from './ask.js?v=19';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=19';
+import { Game, roman, pct } from './engine.js?v=20';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=20';
+import { COACH } from './coach.js?v=20';
+import { RULES } from './rules.js?v=20';
+import { suggest } from './ai.js?v=20';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=20';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=20';
+import { askGemini } from './gemini.js?v=20';
+import { systemPrompt, describeGame, md } from './ask.js?v=20';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=20';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -206,7 +206,7 @@ function targets() {
   }
   return t;
 }
-function citHTML(t, hl, sug) {
+function citHTML(t, hl, sug) { // long press on a Citizen shows its token (the face only if you know it)
   // Tokens fill their printed square and turn like the real ones, so the right corner of the square shows through:
   // face-down = token outline (top-left), identified = green dot (bottom-left), face-up = portrait outline (bottom-right).
   // An identified token shows its face (the other side of the same token, same size), turned so its notch sits over the
@@ -485,7 +485,36 @@ function showDie(kind, face) {
 function banner(html) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = html; document.body.appendChild(b); setTimeout(() => b.remove(), 2300); }
 
 // ───────────── events ─────────────
+// ───────────── long press: show a card big ─────────────
+// What picture to blow up: an explicit data-big, else the best picture inside the pressed thing.
+function bigSrc(el) {
+  if (el.dataset.big) return el.dataset.big;
+  if (el.id === 'ev' && game?.s.event) { const e = evInfo(game.s.event); return `img/event/${e?.none ? 'sback' : game.s.event}.jpg`; }
+  const hid = el.dataset.hero; if (hid) return `img/herocard/${hid}.jpg`;
+  const o = el.dataset.opt;
+  if (o?.startsWith('dir:')) return dirCard(o.slice(4));
+  if (o?.startsWith('h:')) return `img/herocard/${o.slice(2)}.jpg`;
+  const img = el.matches('img') ? el : el.querySelector('img.real, img.realcard, .pic img, img');
+  return img?.getAttribute('src') || null;
+}
+const press = { t: 0, x: 0, y: 0, swallow: false };
+function showBig(src) {
+  const d = document.createElement('div'); d.className = 'bigcard';
+  d.innerHTML = `<img src="${src}" alt=""><small>Tap anywhere to close</small>`;
+  d.addEventListener('click', (e) => { e.stopPropagation(); d.remove(); });
+  document.body.appendChild(d);
+}
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.card, .realcard, .hchip, #ev, .cq, [data-big]'); if (!el) return;
+  clearTimeout(press.t); press.x = e.clientX; press.y = e.clientY;
+  press.t = setTimeout(() => { const src = bigSrc(el); if (!src) return; press.swallow = true; navigator.vibrate?.(15); showBig(src); }, 450);
+});
+const cancelPress = () => clearTimeout(press.t);
+document.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
+document.addEventListener('pointerup', cancelPress); document.addEventListener('pointercancel', cancelPress);
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.card, .realcard, .hchip, #ev, .cq, [data-big]')) e.preventDefault(); });
 document.addEventListener('click', (e) => {
+  if (press.swallow) { press.swallow = false; e.preventDefault(); e.stopPropagation(); return; } // the long press already did its job
   const t = e.target.closest('[data-opt],[data-a],[data-hero],[data-plan],[data-tut],[data-mode],[data-level],[data-mis],[data-z],[data-d]');
   if (!t) { if (e.target === sheet) closeSheet(); return; }
   if (t.dataset.opt && cur && !sheet.contains(t)) {
