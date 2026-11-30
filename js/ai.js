@@ -3,7 +3,8 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=17';
+import { msAccess } from './missions.js?v=23';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=23';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1
@@ -241,13 +242,37 @@ export function accessScores(g, h) {
     if (d === h.at) v -= s.event === 'security' ? 3 : 0.6;
     if (s.event === 'nonesafe' && MAJORS.includes(d)) v -= 2;
     if (s.event === 'oppression' && MAJORS.includes(d)) v += 1;
-    if (s.heroes.some(x => x !== h && x.choice === d)) v -= 2.5; // you'd have to share the Citizens' Trust
+    if (s.heroes.some(x => x !== h && x.choice === d) && !(g.solo && s.event === 's_coordinated')) v -= 2.5; // you'd have to share the Citizens' Trust
+    if (g.solo) { const [dv, dwhy] = soloAccess(g, h, d); v += dv; if (dwhy) why = dwhy; const [mv, mwhy] = msAccess(g, h, d); v += mv; if (mwhy && mv > 1) why = mwhy; }
     if (s.event === 'stalkers' || s.event === 'househouse' || s.event === 'bread') v -= 1.2 * g.servantsIn(d).length;
     if (s.event === 'sneaking' && MAJORS.includes(d)) v += 1.5;
     if (s.event === 'liberty' && MINORS.includes(d)) v += 0.8;
     out[d] = { v, why, cost: r.cost };
   }
   return out;
+}
+// Solo mode: the City Event says where Heroes should end up (Security Protocol) and what stops the Master Plan.
+function soloAccess(g, h, d) {
+  const s = g.s, ev = s.event, E = g.evInfo(), others = s.heroes.filter(x => x !== h);
+  const taken = (x) => others.some(o => o.choice === x);
+  let v = 0, why = '';
+  if (Array.isArray(E.prot) && E.prot.includes(d) && !E.prot.some(taken)) { v += 3; why = `a Hero must end the round here to stop the Security Protocol (${E.name})`; }
+  if (ev === 's_blend' && MAJORS.includes(d)) v -= 4;
+  if ((ev === 's_clandestine' || ev === 's_coordinated') && ['tower', 'citadel', 'nexus', 'central'].includes(d) && !others.some(o => MAJORS.includes(o.choice || ''))) v += 1.5;
+  if (ev === 's_reported' && d === h.at) v -= 4;
+  if (ev === 's_laylow' && d === h.at) v += 2;
+  if (ev === 's_deceive' && others.some(o => o.at === d)) v += 1.5;
+  if (ev === 's_coordinated' && taken(d)) { v += 2.5; why = 'two Heroes in the same District stop the Master Plan this round'; }
+  if (ev === 's_network' && others.some(o => o.choice && g.nbrs(d).includes(o.choice))) v += 1.5;
+  if (ev === 's_crowd' && g.citsIn(d).length >= 5) v += 1;
+  if (ev === 's_tug' && ['tower', 'citadel', 'nexus'].includes(d) && s.dirPub.length + s.dirHand.length) { v += 2.5; why = 'getting rid of a Directive stops the Master Plan this round'; }
+  if (ev === 's_fakeinn' && ['tower', 'citadel', 'nexus'].includes(d) && s.arrested.length) { v += 2.5; why = 'freeing an arrested Citizen stops the Master Plan this round'; }
+  if (ev === 's_retrials' && ['tower', 'citadel', 'nexus'].includes(d) && h.lost.length === 1) { v += 2.5; why = 'getting back your last lost Access card stops the Master Plan'; }
+  if (ev === 's_distract' && MINORS.includes(d) && s.D[d].g > 0) v += 0.5;
+  // Servants: Tracking cards go where Heroes stand now, Direction cards one step from each Servant.
+  for (const x of s.servants) { if (x.at === d) v -= 1.2; else if (g.nbrs(x.at).includes(d)) v -= 0.4; }
+  if (d === h.at) v -= 0.8;
+  return [v, why];
 }
 export function suggest(g, p) {
   const k = p.kind;
@@ -258,6 +283,7 @@ export function suggest(g, p) {
     const x = sc[best.d];
     return { id: best.id, why: `${DISTRICTS[best.d].name}: ${x.why}. Getting there costs ${x.cost} Trust.` };
   }
+  if (g.solo && k === 'action') soloActionScores(g, p);
   const scored = p.options.filter(o => typeof o.score === 'number');
   const best = (scored.length ? scored : p.options).reduce((a, o) => ((o.score ?? 0) > (a.score ?? 0) ? o : a), (scored.length ? scored : p.options)[0]);
   let why = '';
@@ -272,7 +298,23 @@ export function suggest(g, p) {
   }
   return { id: best.id, why };
 }
+function soloActionScores(g, p) {
+  const ev = g.s.event, bump = (id, n) => { const o = p.options.find(x => x.id === id); if (o) o.score = (o.score || 0) + n; };
+  if (ev === 's_tug') { bump('sp:cancel', 4); bump('sp:discard', 4); }
+  if (ev === 's_fakeinn') bump('sp:free', 4);
+  if (ev === 's_retrials' && g.hero(p.hero).lost.length === 1) bump('sp:retrieve', 4);
+  if (ev === 's_clandestine') for (const o of p.options) if (o.id.startsWith('sp:')) o.score += 3;
+  if (ev === 's_foment' && g.s.disc <= g.s.rf.discStart) { bump('incite', 2); bump('sp:central', 2); }
+  if (ev === 's_elections') bump('gain', 1.5);
+  const ms = g.s.ms, h = g.hero(p.hero);
+  if (ms && h) {
+    if (ms.live.includes('guardc') && ms.cores.includes(h.at)) bump('attack', 3);
+    if (ms.live.includes('class') && ms.ht[h.id] == null) bump('identify', 1.5);
+    if (ms.live.includes('falsif') && ms.intel != null && g.citAt(ms.intel) === h.at && h.at !== 'citadel') bump('movecit', 4);
+  }
+}
 export function heroBot(p, g) {
+  if (g.solo && p.kind === 'action') soloActionScores(g, p);
   if (p.kind === 'access') {
     const h = g.hero(p.hero), sc = accessScores(g, h);
     const opts = p.options.map(o => ({ o, v: (sc[o.d]?.v ?? 0) + g.rand() * 2.2 }));

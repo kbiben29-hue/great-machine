@@ -246,3 +246,48 @@ img.coin { width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-right:
 .hand .card.acc .foot small { padding: 0 3px 2px; color: #f3e6c4; text-align: center; }
 .hand .card.acc .foot small.warn { color: #ff9a7a; }
 .hand:has(.card.acc) { height: calc(var(--cw) * 1.5625 + 8px); }
+
+/* Solo mode */
+.seg.wrap { flex-wrap: wrap; }
+.g.sp svg path { fill: #4a7ad8; stroke: #17336e; }
+.pc.sv.maint { filter: grayscale(1) brightness(.6); }
+.hchip .emb { width: 20px; height: 20px; border-radius: 50%; margin-left: -12px; align-self: flex-end; border: 1px solid #c9a24a; flex: none; }
+.emb.big { width: 34px; height: 34px; border-radius: 50%; vertical-align: middle; margin-right: 6px; }
+#ev .prot { color: #9fd0ff; white-space: nowrap; }
+.realcard { display: block; border-radius: 8px; box-shadow: 0 4px 12px #000a; }
+.evwrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.evwrap .realcard.ev { width: 150px; flex: none; }
+.evwrap .evcard { flex: 1 1 200px; margin: 0; }
+.srow { display: flex; gap: 10px; flex-wrap: wrap; }
+.srow .sv { flex: 1 1 150px; display: grid; grid-template-columns: auto auto; gap: 6px; align-items: start; }
+.srow .sv .realcard { width: 82px; }
+.srow .sv .realcard.mv { width: 62px; }
+.srow .sv small { grid-column: 1 / -1; font-size: 12px; color: var(--dim); }
+.dcard { display: inline-block; width: 120px; margin: 0 8px 8px 0; vertical-align: top; }
+.dcard .realcard { width: 120px; }
+.dcard small { display: block; font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+.realcard.hcardimg { width: 110px; float: left; margin: 0 12px 8px 0; }
+
+.mtoks { position: absolute; right: 3%; top: 4%; display: flex; flex-wrap: wrap; gap: 2px; max-width: 46%; justify-content: flex-end; z-index: 3; pointer-events: none; }
+.mtoks span { position: relative; }
+.mtoks img { width: calc(var(--u) * .3); height: calc(var(--u) * .3); border-radius: 50%; object-fit: cover; box-shadow: 0 1px 4px #000c; display: block; }
+.mtoks b { position: absolute; right: -3px; bottom: -3px; background: #000c; color: #fff; font-size: 10px; border-radius: 6px; padding: 0 3px; }
+.srow .sv .realcard.mcard { width: 110px; }
+
+/* long press → big card */
+.card, .realcard, .hchip, #ev, .cq, img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.bigcard { position: fixed; inset: 0; z-index: 1000; background: #000d; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: calc(var(--st, 0px) + 16px) 16px 16px; animation: bigin .15s ease-out; }
+.bigcard img { max-width: min(92vw, 520px); max-height: calc(100vh - var(--st, 0px) - 70px); object-fit: contain; border-radius: 12px; box-shadow: 0 10px 40px #000; }
+.bigcard small { color: #ccc; font-size: 13px; }
+@keyframes bigin { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+/* No iPhone text-selection menu on a long press anywhere in the game (typing boxes still work) */
+#app, #app *, .bigcard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, #app input, #app textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.hand .card *, .card small, .card b { pointer-events: none; }
+
+#flips { position: fixed; left: 50%; top: calc(var(--st, 0px) + 70px); transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.flip { display: flex; align-items: center; gap: 8px; background: #0d1214ee; border: 1px solid var(--gold); border-radius: 30px; padding: 4px 14px 4px 4px; box-shadow: 0 6px 18px #000; animation: flipin .5s ease-out; font-family: 'Cinzel', serif; color: var(--gold); font-size: 14px; }
+.flip img { width: 44px; height: 44px; border-radius: 50%; }
+@keyframes flipin { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.box h2 img.dtok { width: 30px; height: 30px; border-radius: 50%; vertical-align: -8px; margin-right: 8px; }

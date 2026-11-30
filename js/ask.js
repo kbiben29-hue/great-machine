@@ -1,8 +1,10 @@
 // What Gemini is told: our rules summary, every Hero / City Event / Directive, and (if a game is on) the position
 // exactly as the Heroes' side knows it, including Citizens they identified, but never anything the Heroes couldn't see.
-import { DISTRICTS, DIDS, HEROES, EVENTS, DIRECTIVES, CLASSES } from './data.js?v=17';
-import { RULES } from './rules.js?v=17';
-import { roman } from './engine.js?v=17';
+import { DISTRICTS, DIDS, HEROES, EVENTS, DIRECTIVES, CLASSES } from './data.js?v=23';
+import { MISSIONS, MISSION_SETS } from './missions.js?v=23';
+import { SOLO_EVENTS, SOLO_DIRECTIVES, PROGRESS_STEPS } from './solo.js?v=23';
+import { RULES } from './rules.js?v=23';
+import { roman } from './engine.js?v=23';
 
 const plain = (html) => html.replace(/<h3>/g, '\n## ').replace(/<li>/g, '\n- ').replace(/<\/p>|<\/h3>|<br>/g, '\n')
   .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
@@ -38,8 +40,11 @@ export function describeGame(g, prompt) {
     : t.ident ? `${CLASSES[t.k]}${t.k === 'T' ? '' : ' ' + t.k} (identified by the Heroes; the Machine doesn't know${t.k !== 'T' ? (g.isActive(t) ? ', active' : ', inactive') : ''})` : 'unknown face-down Citizen';
   const lines = [
     `Round ${s.round}, phase: ${s.phase}. Master Plan at ${roman(s.plan)} of XII. Discontent ${s.disc}/18 (${st === 6 ? 'Riot Stage' : 'Stage ' + st}). Successful Riots: ${g.riotCount()} of 3${s.riotTok.length ? ' (in ' + s.riotTok.map(d => DISTRICTS[d].name).join(', ') + ')' : ''}.`,
-    s.event ? `City Event: ${EVENTS[s.event].name}. ${EVENTS[s.event].now} Master Plan advances if ${EVENTS[s.event].plan}` : '',
-    `Published Directives: ${s.dirPub.map(d => DIRECTIVES[d].name).join(', ') || 'none'}. The Machine holds ${s.dirHand.length} unpublished Directive(s) and has ${s.bonds} Bonds.`,
+    s.ms ? `Missions (${MISSION_SETS[s.ms.set].name}). Riot tokens available: ${s.riotCards} (a Riot needs one). In play: ${s.ms.live.map(id => `${MISSIONS[id].name} — Objective: ${MISSIONS[id].obj} How: ${MISSIONS[id].how} Reward: ${MISSIONS[id].adv}`).join(' | ') || 'none'}. Completed: ${s.ms.done.map(id => MISSIONS[id].name).join(', ') || 'none'}.` : '',
+    g.solo ? 'Mode: SOLO & CO-OP (the Great Machine is run by the Servant Movement deck and each Servant\'s Action order; it has no Bonds).' : '',
+    s.event ? (g.solo ? `City Event: ${SOLO_EVENTS[s.event].name}. Security Protocol: ${Array.isArray(SOLO_EVENTS[s.event].prot) ? 'a Hero in ' + SOLO_EVENTS[s.event].prot.map(d => DISTRICTS[d].name).join(' or ') : 'discard 2 Trust'}. Breakthrough: ${SOLO_EVENTS[s.event].bt} The Master Plan does NOT advance if ${SOLO_EVENTS[s.event].safe}${SOLO_EVENTS[s.event].sup ? ' ' + SOLO_EVENTS[s.event].sup : ''}`
+      : `City Event: ${EVENTS[s.event].name}. ${EVENTS[s.event].now} Master Plan advances if ${EVENTS[s.event].plan}`) : '',
+    `Published Directives: ${s.dirPub.map(d => (DIRECTIVES[d] || SOLO_DIRECTIVES[d]).name + (g.solo ? ' (' + SOLO_DIRECTIVES[d].text + ')' : '')).join(', ') || 'none'}. The Machine holds ${s.dirHand.length} unpublished Directive(s)${g.solo ? `. Progress marker at ${PROGRESS_STEPS[s.prog]}` : ` and has ${s.bonds} Bonds`}.`,
     'Heroes (in turn order):',
     ...s.heroes.map(h => `- ${HEROES[h.id].role}: ${h.trust}/${HEROES[h.id].max} Trust, in ${DISTRICTS[h.at].name}${h.choice && ['access', 'gm', 'heroes'].includes(s.phase) && h.choice !== h.at ? `, heading to ${DISTRICTS[h.choice].name}` : ''}. Access cards in hand: ${h.hand.map(d => DISTRICTS[d].short).join(', ')}. Forfeited: ${h.lost.map(d => DISTRICTS[d].short).join(', ') || 'none'}.`),
     `Servants: ${s.servants.map(v => `${v.id === 'lex' ? 'Lex Hecate' : v.id === 'judgementor' ? 'Judgementor' : 'Phantasmer'} in ${DISTRICTS[v.at].name}`).join('; ')}.`,
