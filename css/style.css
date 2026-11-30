@@ -285,3 +285,9 @@ img.coin { width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-right:
 #app, #app *, .bigcard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, #app input, #app textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 .hand .card *, .card small, .card b { pointer-events: none; }
+
+#flips { position: fixed; left: 50%; top: calc(var(--st, 0px) + 70px); transform: translateX(-50%); z-index: 900; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.flip { display: flex; align-items: center; gap: 8px; background: #0d1214ee; border: 1px solid var(--gold); border-radius: 30px; padding: 4px 14px 4px 4px; box-shadow: 0 6px 18px #000; animation: flipin .5s ease-out; font-family: 'Cinzel', serif; color: var(--gold); font-size: 14px; }
+.flip img { width: 44px; height: 44px; border-radius: 50%; }
+@keyframes flipin { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.box h2 img.dtok { width: 30px; height: 30px; border-radius: 50%; vertical-align: -8px; margin-right: 8px; }

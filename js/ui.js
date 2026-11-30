@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=22';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=22';
-import { COACH } from './coach.js?v=22';
-import { RULES } from './rules.js?v=22';
-import { suggest } from './ai.js?v=22';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=22';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=22';
-import { askGemini } from './gemini.js?v=22';
-import { systemPrompt, describeGame, md } from './ask.js?v=22';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=22';
+import { Game, roman, pct } from './engine.js?v=23';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=23';
+import { COACH } from './coach.js?v=23';
+import { RULES } from './rules.js?v=23';
+import { suggest } from './ai.js?v=23';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=23';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=23';
+import { askGemini } from './gemini.js?v=23';
+import { systemPrompt, describeGame, md } from './ask.js?v=23';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=23';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -101,6 +101,7 @@ function start(opts, answers = []) {
       if (ui.guide || !ui.tutorial || ui.seen.has(id) || !COACH[id]) return; ui.seen.add(id); ui.note = id; ui.coachMin = false; },
     update: () => { if (!replay.length) scheduleRender(); },
     roll: (kind, face) => { if (replay.length) return; showDie(kind, face); },
+    flip: (d) => { if (!replay.length) flipToken(d); },
     riot: (d, ok) => { if (!replay.length) banner(ok ? `Riot in ${DISTRICTS[d].short}!<br>Success!` : `Riot in ${DISTRICTS[d].short}…<br>it fails`); },
   };
   game = new Game({ ...opts, io });
@@ -313,8 +314,10 @@ function optionHTML(o, p) {
     return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${o.heroCard}.jpg" alt="" style="width:76px;height:76px;margin:6px auto 0;display:block;border-radius:50%"><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
   if (o.cit !== undefined) { const t = game.s.tok[o.cit];
     return `<div class="card cit hcard ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
-  if (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) { const d = o.id.slice(2); // a District to pick (not a trip)
-    return `<div class="card hcard ${sug}" data-opt="${o.id}"><div class="pic">${tileImg(d)}</div><b>${DISTRICTS[d].short}</b><small>${esc(o.label.replace(DISTRICTS[d].name, '').replace(/[()]/g, '').trim())}</small></div>`; }
+  if (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) { const d = o.id.slice(2); // a District to pick (not a trip): the District's mini card
+    const who = p.hero || game.s.active || game.s.heroes[0].id, sub = o.label.replace(DISTRICTS[d].name, '').replace(/[()]/g, '').trim();
+    return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${who}-${d}.jpg" alt="${DISTRICTS[d].name}" draggable="false">
+      ${sub ? `<div class="foot"><small>${esc(sub)}</small></div>` : ''}</div>`; }
   if (p.kind === 'action' && !isSmall(o)) return actionCard(o, p, sug);
   if (o.id.startsWith('n:')) return `<button class="coinbtn ${sug}" data-opt="${o.id}"><img src="img/ui/trust1.png" alt=""><b>${o.id.slice(2)}</b>${o.sub ? `<small>${esc(o.sub.replace(' to break it', ''))}</small>` : ''}</button>`;
   const left = o.cost !== undefined && p.hero && o.id !== 'attack' ? game.hero(p.hero).trust - o.cost : null;
@@ -363,7 +366,7 @@ function districtSheet(d) {
   const s = game.s, D = s.D[d], cits = game.citsIn(d);
   const acts = { central: 'Rouse the Square: Discontent + (Citizens − Guards).', nexus: 'Reposition a District, or give any Hero 3 free Trust.',
     tower: 'Cancel a published Directive, or give back a forfeited Access card.', citadel: 'Discard a Directive from the Machine\'s hand, or free an arrested Citizen.' };
-  openSheet(DISTRICTS[d].name, `<div style="max-width:520px;margin:0 auto 8px">${tileImg(d, 'sheetimg')}</div>
+  openSheet(`<img class="dtok" src="img/dtok/${d}.png" alt="">${DISTRICTS[d].name}`, `<div style="max-width:520px;margin:0 auto 8px">${tileImg(d, 'sheetimg')}</div>
     <p>${DISTRICTS[d].kind === 'minor' ? 'Minor District — Heroes can take the <b>Incitement</b> Action here (Discontent +1).' : 'Major District — Hero Special Action: ' + acts[d]}</p>
     <p><b>Guards:</b> ${D.g} working${D.s ? ` (${D.s} special — 1 Trust cheaper to break)` : ''}${D.b ? `, ${D.b} broken` : ''} (room for ${DISTRICTS[d].gs}). Leaving costs <b>${game.costGuards(d)} Trust</b>.</p>
     <p><b>Connected to:</b> ${game.nbrs(d).map(n => DISTRICTS[n].name).join(', ')}.</p>
@@ -481,6 +484,13 @@ function showDie(kind, face) {
   const src = kind === 'escape' ? `img/ui/escape-${face}.png` : `img/ui/die-${face ? 'a' + face : 'shield'}.png`;
   let el = $('#dice'); if (!el) { el = document.createElement('div'); el.id = 'dice'; document.body.appendChild(el); }
   el.innerHTML = `<img src="${src}" alt="">`; clearTimeout(showDie.t); showDie.t = setTimeout(() => { el.innerHTML = ''; }, 1400);
+}
+// A District token flipped face up (Solo mode picks random Districts this way).
+function flipToken(d) {
+  let box = $('#flips'); if (!box) { box = document.createElement('div'); box.id = 'flips'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'flip';
+  t.innerHTML = `<img src="img/dtok/${d}.png" alt=""><span>${DISTRICTS[d].name}</span>`;
+  box.appendChild(t); setTimeout(() => t.remove(), 2400);
 }
 function banner(html) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = html; document.body.appendChild(b); setTimeout(() => b.remove(), 2300); }
 
