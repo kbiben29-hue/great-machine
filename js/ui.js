@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=21';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=21';
-import { COACH } from './coach.js?v=21';
-import { RULES } from './rules.js?v=21';
-import { suggest } from './ai.js?v=21';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=21';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=21';
-import { askGemini } from './gemini.js?v=21';
-import { systemPrompt, describeGame, md } from './ask.js?v=21';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=21';
+import { Game, roman, pct } from './engine.js?v=22';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=22';
+import { COACH } from './coach.js?v=22';
+import { RULES } from './rules.js?v=22';
+import { suggest } from './ai.js?v=22';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=22';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=22';
+import { askGemini } from './gemini.js?v=22';
+import { systemPrompt, describeGame, md } from './ask.js?v=22';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=22';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -510,6 +510,8 @@ document.addEventListener('pointerdown', (e) => {
   press.t = setTimeout(() => { const src = bigSrc(el); if (!src) return; press.swallow = true; navigator.vibrate?.(15); showBig(src); }, 450);
 });
 const cancelPress = () => clearTimeout(press.t);
+// iPhone: never start a text selection in the game (the Ask box can still be typed in).
+document.addEventListener('selectstart', (e) => { if (!e.target.closest?.('input, textarea')) e.preventDefault(); });
 document.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
 document.addEventListener('pointerup', cancelPress); document.addEventListener('pointercancel', cancelPress);
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('.card, .realcard, .hchip, #ev, .cq, [data-big]')) e.preventDefault(); });

@@ -284,3 +284,4 @@ img.coin { width: 1.05em; height: 1.05em; vertical-align: -0.18em; margin-right:
 /* No iPhone text-selection menu on a long press anywhere in the game (typing boxes still work) */
 #app, #app *, .bigcard { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, #app input, #app textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.hand .card *, .card small, .card b { pointer-events: none; }
