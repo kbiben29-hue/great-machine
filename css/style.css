@@ -291,3 +291,8 @@ input, textarea, #app input, #app textarea { -webkit-user-select: text; user-sel
 .flip img { width: 44px; height: 44px; border-radius: 50%; }
 @keyframes flipin { from { transform: rotateY(90deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .box h2 img.dtok { width: 30px; height: 30px; border-radius: 50%; vertical-align: -8px; margin-right: 8px; }
+
+.tile .shield { position: absolute; left: 22%; top: 4%; z-index: 3; font-size: calc(var(--u) * .22); filter: drop-shadow(0 0 4px #4af) grayscale(.2); animation: shieldp 1.6s ease-in-out infinite; pointer-events: none; }
+.tile .shield.ok { animation: none; filter: drop-shadow(0 0 3px #4f8); }
+@keyframes shieldp { 50% { transform: scale(1.18); } }
+.pc.sv[data-big] { pointer-events: auto; }
