@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=23';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=23';
-import { COACH } from './coach.js?v=23';
-import { RULES } from './rules.js?v=23';
-import { suggest } from './ai.js?v=23';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=23';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=23';
-import { askGemini } from './gemini.js?v=23';
-import { systemPrompt, describeGame, md } from './ask.js?v=23';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=23';
+import { Game, roman, pct } from './engine.js?v=24';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=24';
+import { COACH } from './coach.js?v=24';
+import { RULES } from './rules.js?v=24';
+import { suggest } from './ai.js?v=24';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=24';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=24';
+import { askGemini } from './gemini.js?v=24';
+import { systemPrompt, describeGame, md } from './ask.js?v=24';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=24';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -238,11 +238,12 @@ function renderCity(s) {
     const cr = typeof G.c === 'function' ? G.c(DISTRICTS[d].cs) : G.c;
     const cs = D.cits.map((c, i) => c === null ? '' : `<div class="cq" style="${pct(cr[i])}">${citHTML(s.tok[c], T.c.has(c), sugId === 'c:' + c)}</div>`).join('');
     const pcs = s.heroes.filter(h => h.at === d).map(h => portrait(h.id, `pc ${s.active === h.id ? 'act' : ''}`)).join('')
-      + s.servants.filter(v => v.at === d).map(v => portrait(v.id, `pc sv ${v.card?.t === 'maint' && s.phase !== 'opening' ? 'maint' : ''}`)).join('');
+      + s.servants.filter(v => v.at === d).map(v => portrait(v.id, `pc sv ${(v.card?.t === 'maint' && s.phase !== 'opening') || v.off ? 'maint' : ''}`).replace('<img', `<img data-big="img/servant/${v.id}.jpg"`)).join('');
     html += `<div class="tile ${k} ${t.v ? 'v' : 'h'} ${(s.gmMarks || []).includes(d) ? 'gmm' : ''} ${hl ? 'hl' : ''} ${sug ? 'sug' : ''} ${T.d.size && !hl ? 'dim' : ''}" data-d="${d}" ${hl ? `data-opt="${cur.p.kind === 'access' ? cur.p.options.find(o => o.d === d).id : 'd:' + d}"` : ''}
       style="left:${(R.x + ox) * U + gap / 2}px;top:${(R.y + oy) * U + gap / 2}px;width:${R.w * U - gap}px;height:${R.h * U - gap}px">
       <div class="face" style="width:${W}px;height:${H}px">${tileImg(d, 'fimg')}
         ${gs}${cs}<div class="pcs" style="${pct(G.window)}">${pcs}</div>
+        ${game.solo && Array.isArray(evInfo(s.event)?.prot) && evInfo(s.event).prot.includes(d) ? `<span class="shield ${s.heroes.some(h => (s.phase === 'heroes' || s.phase === 'closing' ? h.at : h.choice || h.at) === d) ? 'ok' : ''}" title="Security Protocol: end the round with a Hero here">🛡</span>` : ''}
         ${s.ms ? `<div class="mtoks">${msTokens(game, d).map(x => `<span title="${esc(x.title)}"><img src="${x.img}" alt="">${x.n ? `<b>${x.n}</b>` : ''}</span>`).join('')}</div>` : ''}
         ${s.raids.includes(d) ? '<img class="badge raid" src="img/ui/raid.png" alt="Raid">' : ''}${s.riotTok.includes(d) ? '<img class="badge riot" src="img/ui/riot.png" alt="Riot">' : ''}
       </div></div>`;
@@ -292,6 +293,8 @@ function optionHTML(o, p) {
     if (h) {
       line = d === h.at ? 'Stay · free' : `${cost} Trust to get there`;
       if (cost > h.trust) warn = `Short ${cost - h.trust}: Escape die!`;
+      else if (game.solo && game.servantsIn(d).length) warn = 'A Servant is here now (they move before you)';
+      else if (game.solo && game.s.servants.some(v => game.nbrs(v.at).includes(d))) line += ' · Servant next door';
       else if (game.servantsIn(d).length) warn = 'A Servant is there';
       else if (game.s.riotTok.includes(d)) warn = 'Riot already done';
     }

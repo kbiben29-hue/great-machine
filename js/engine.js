@@ -2,10 +2,10 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=23';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=23';
-import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=23';
-import { msSetup, msRoundStart, msMoved, msEndMove, msEndTurn, msInteract, msActions, msDoAction, msRiotBreak, msLeaderCanJump, msLeaderJump, msGuardBroken, msHasCore, msDroneRoll, msArrested, msCanRiot } from './missions.js?v=23';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=24';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=24';
+import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=24';
+import { msSetup, msRoundStart, msMoved, msEndMove, msEndTurn, msInteract, msActions, msDoAction, msRiotBreak, msLeaderCanJump, msLeaderJump, msGuardBroken, msHasCore, msDroneRoll, msArrested, msCanRiot } from './missions.js?v=24';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -18,7 +18,8 @@ export class Game {
   constructor(opts = {}) {
     this.opts = { heroes: ['fowler', 'actress', 'artificer'], plan: 3, disc: 0, preset: 1, ...opts };
     this.solo = this.opts.mode === 'solo';
-    if (this.solo) { const L = LEVELS[this.opts.level || 'novice']; this.opts.benefits = L.b; if (opts.plan === undefined) this.opts.plan = L.plan; }
+    if (this.solo) { const L = LEVELS[this.opts.level || 'novice']; this.opts.benefits = L.b; if (opts.plan === undefined) this.opts.plan = L.plan;
+      if (opts.disc === undefined) this.opts.disc = 2; } // S&C: Discontent starts on the 3-player mark, the last Zero-Stage slot
     this.seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
     this.rand = makeRng(this.seed);
     this.io = opts.io;
@@ -287,8 +288,10 @@ export class Game {
     switch (kind) {
       case 'arrest': { const t = s.tok[arg]; if (!t || this.citAt(arg) !== d || !t.rev || !this.isActive(t)) return false;
         this.arrest(arg); this.log(`${name} arrests the ${CLASSES[t.k]} in ${this.dname(d)}.`, 'gm'); break; }
-      case 'repair': { const D = s.D[d]; if (!D.b) return false; const n = this.ev === 'maintenance' ? Math.min(2, D.b) : 1;
-        D.b -= n; D.g += n; this.log(`${name} repairs ${n} Guard${n > 1 ? 's' : ''} in ${this.dname(d)}.`, 'gm'); break; }
+      case 'repair': { const D = s.D[d]; if (!D.b) return false;
+        // Citywide Maintenance: 1 Bond per repair, and a Servant may repair twice
+        const n = this.ev === 'maintenance' ? Math.min(2, D.b, 1 + Math.max(0, s.bonds - cost)) : 1;
+        s.bonds -= n - 1; D.b -= n; D.g += n; this.log(`${name} repairs ${n} Guard${n > 1 ? 's' : ''} in ${this.dname(d)}.`, 'gm'); break; }
       case 'raid': if (s.raids.includes(d)) return false; s.raids.push(d); s.rf.raided = true;
         this.log(`${name} organizes a Raid in ${this.dname(d)}.`, 'gm'); break;
       case 'draw': case 'cdraw': if (kind === 'draw' && d !== 'citadel') return false; if (kind === 'cdraw' && this.ev !== 'concentration') return false;
@@ -705,7 +708,7 @@ export class Game {
           .reduce((a, d) => a + this.citsIn(d).filter(t => (t.ident || t.rev) && !(t.rev && t.k === 'T')).length, 0);
         if (s.bonds < n || !gmClosingPay(this, 'order', n)) return false; s.bonds -= n; if (n) this.log(`The Great Machine pays ${n} Bonds.`, 'gm'); return true; }
       case 'execution': return !!rf.optionB;
-      case 'sneaking': return DIDS.some(d => s.D[d].g > this.citsIn(d).filter(t => !(t.rev && t.k === 'T')).length);
+      case 'sneaking': return MINORS.some(d => s.D[d].g > this.citsIn(d).filter(t => !(t.rev && t.k === 'T')).length);
       case 'trustbonds': return s.bonds > s.heroes.reduce((a, h) => a + h.trust, 0);
       case 'countdown': return true;
     }
