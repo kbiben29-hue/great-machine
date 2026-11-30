@@ -39,4 +39,8 @@ export const COACH = {
     text: 'Phantasmer pushes the Progress marker 3 steps, but your Hero carries on. Judgementor takes all their Trust and ends their turn. Lex Hecate takes the Access card they used and ends their turn. Maintenance cards switch a Servant off for the round.' },
   solo_closing: { title: 'Closing Phase',
     text: 'First the Security Protocol (was a Hero in the right place?), then the Breakthrough bonus if you stopped it, then the Master Plan check. A successful Riot leaves a Raid token: Servants there take 2 Actions until no active Citizens remain.' },
+  missions: { title: 'Missions',
+    text: 'Two Missions are in play (tap the City Event bar to read them). Finish a Mission\'s Objective to earn a Riot token, because in a Mission game you need one to start a Riot. Pushing Discontent to the Riot Stage still counts without one. Interactions happen right after you move: once per turn, before your Action, even if you were detained.' },
+  missionDone: { title: 'Mission complete!',
+    text: 'You earned a Riot token and the Mission\'s reward. Spend the token on a Riot that can win: a failed Riot keeps the token, a successful one uses it up. When both opening Missions are done, the third one comes into play.' },
 };

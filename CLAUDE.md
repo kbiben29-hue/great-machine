@@ -42,3 +42,7 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   Heroes carry an `emblem` for Tracking cards. Identifying reveals at once. `test/solo.mjs` plays every difficulty.
 - Real card photos: `img/access/<hero>-<district>.jpg`, `img/event/<event id>.jpg`, `img/dirc/<directive id>.jpg`,
   `img/servant/`, `img/herocard/`, `img/move/` (Servant Movement cards), `img/emblem/`.
+- Solo Missions: `opts.missions` = set 1–4. `js/missions.js` holds MISSIONS/MISSION_SETS and hooks the engine calls (`msRoundStart`,
+  `msMoved`, `msEndMove`, `msInteract` after movement, `msEndTurn`, `msActions`/`msDoAction`, `msRiotBreak`, `msClosing` at Closing Step 4).
+  State is `s.ms` (`live`, `done`, `ht` = Hero token per Hero, plus per-Mission fields); `s.riotCards` = Riot tokens (a Riot needs one).
+  Interaction option ids start with `i:`. Token pictures are in `img/mtok/`, Mission cards in `img/mission/`.

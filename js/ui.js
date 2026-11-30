@@ -1,12 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=18';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=18';
-import { COACH } from './coach.js?v=18';
-import { RULES } from './rules.js?v=18';
-import { suggest } from './ai.js?v=18';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=18';
-import { askGemini } from './gemini.js?v=18';
-import { systemPrompt, describeGame, md } from './ask.js?v=18';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=18';
+import { Game, roman, pct } from './engine.js?v=19';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=19';
+import { COACH } from './coach.js?v=19';
+import { RULES } from './rules.js?v=19';
+import { suggest } from './ai.js?v=19';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=19';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=19';
+import { askGemini } from './gemini.js?v=19';
+import { systemPrompt, describeGame, md } from './ask.js?v=19';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=19';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -47,7 +48,7 @@ function title() {
     <p class="sub" style="margin-top:22px;font-size:13px">You play the three Heroes. The computer plays the Great Machine with the One-vs-Many rules, or with the Solo &amp; Co-op deck in Solo mode.<br>Unofficial fan project · art © CrowD Games</p>
   </div>`;
 }
-let pick = { heroes: ['fowler', 'actress', 'artificer'], plan: 2, tutorial: true, mode: 'ovm', level: 'novice' };
+let pick = { heroes: ['fowler', 'actress', 'artificer'], plan: 2, tutorial: true, mode: 'ovm', level: 'novice', missions: 0 };
 function setup() {
   app.innerHTML = `<div class="title" style="text-align:center">
     <h2 class="cz" style="color:var(--gold)">Choose 3 Heroes</h2>
@@ -59,7 +60,10 @@ function setup() {
       <button class="${pick.mode === 'ovm' ? 'on' : ''}" data-mode="ovm">One-vs-Many rules</button><button class="${pick.mode === 'solo' ? 'on' : ''}" data-mode="solo">Solo &amp; Co-op cards</button></div></div>
     ${pick.mode === 'solo' ? `<div class="setrow"><label>Difficulty</label>
       <div class="seg wrap">${Object.entries(LEVELS).map(([k, L]) => `<button class="${pick.level === k ? 'on' : ''}" data-level="${k}">${L.name}</button>`).join('')}</div>
-      <div class="sub" style="font-size:12.5px;margin-top:4px">${levelText(pick.level)}</div></div>`
+      <div class="sub" style="font-size:12.5px;margin-top:4px">${levelText(pick.level)}</div></div>
+      <div class="setrow"><label>Missions</label><div class="seg wrap">
+        <button class="${!pick.missions ? 'on' : ''}" data-mis="0">None</button>${Object.entries(MISSION_SETS).map(([k, M]) => `<button class="${pick.missions === +k ? 'on' : ''}" data-mis="${k}">${M.name}</button>`).join('')}</div>
+      <div class="sub" style="font-size:12.5px;margin-top:4px">${pick.missions ? `Missions ${MISSION_SETS[pick.missions].m.map(m => MISSIONS[m].name).join(', ')}. Each one you complete gives a Riot token, and you need a Riot token to start a Riot. The first two are in play from the start, the third once both are done.` : 'Without Missions you can start Riots from the beginning.'}</div></div>`
     : `<div class="setrow"><label>Master Plan starts at (lower = more time for you)</label>
       <div class="seg">${[1, 2, 3].map(n => `<button class="${pick.plan === n ? 'on' : ''}" data-plan="${n}">${roman(n)}</button>`).join('')}</div></div>`}
     <div class="setrow"><label>Coaching</label><div class="seg">
@@ -178,7 +182,7 @@ function renderTop(s) {
     <div class="stat plan" data-a="planinfo"><b>${roman(s.plan)}</b><small>Plan/XII</small></div>
     <div class="disc" data-a="discinfo"><div class="bar">${bar}</div>
       <div class="lbl"><span>Discontent · ${st === 6 ? 'Riot Stage' : 'Stage ' + st}</span><span>active ≤ ${st === 6 ? 5 : st}</span></div></div>
-    <div class="stat" data-a="riotinfo"><b>${game.riotCount()}/3</b><small>Riots</small></div>
+    <div class="stat" data-a="riotinfo"><b>${game.riotCount()}/3</b><small>Riots${s.ms ? ` · <img class="coin" src="img/ui/riot.png" alt="">${s.riotCards}` : ''}</small></div>
     ${game.solo ? `<div class="stat" data-a="proginfo"><b>${PROGRESS_STEPS[s.prog]}</b><small>Progress</small></div>`
       : `<div class="stat" data-a="bondinfo"><b><img class="coin" src="img/ui/bond1.png" alt="">${s.bonds}</b><small>Bonds</small></div>`}
     <button class="menu" data-a="menu">☰</button>`);
@@ -238,6 +242,7 @@ function renderCity(s) {
       style="left:${(R.x + ox) * U + gap / 2}px;top:${(R.y + oy) * U + gap / 2}px;width:${R.w * U - gap}px;height:${R.h * U - gap}px">
       <div class="face" style="width:${W}px;height:${H}px">${tileImg(d, 'fimg')}
         ${gs}${cs}<div class="pcs" style="${pct(G.window)}">${pcs}</div>
+        ${s.ms ? `<div class="mtoks">${msTokens(game, d).map(x => `<span title="${esc(x.title)}"><img src="${x.img}" alt="">${x.n ? `<b>${x.n}</b>` : ''}</span>`).join('')}</div>` : ''}
         ${s.raids.includes(d) ? '<img class="badge raid" src="img/ui/raid.png" alt="Raid">' : ''}${s.riotTok.includes(d) ? '<img class="badge riot" src="img/ui/riot.png" alt="Riot">' : ''}
       </div></div>`;
   }
@@ -264,7 +269,7 @@ function renderHeroes(s) {
 const ACTION_ART = {
   incite: ['img/ui/progress.jpg', 'cover'], attack: ['img/ui/die-a3.png', 'contain'], identify: ['img/cit/back.png', 'contain'],
   movecit: ['img/cit/3.png', 'contain'], riot: ['img/ui/riot.png', 'contain'], gain: ['img/ui/trust1.png', 'contain'],
-  physician: ['img/hero/physician.jpg', 'contain'],
+  physician: ['img/hero/physician.jpg', 'contain'], 'ms:control': ['img/mtok/control.png', 'contain'], 'ms:lead5': ['img/ui/trust1.png', 'contain'],
 };
 const ACTION_TILE = { 'sp:central': 'central', 'sp:repos': 'nexus', 'sp:trust3': 'nexus', 'sp:cancel': 'tower', 'sp:retrieve': 'tower',
   'sp:discard': 'citadel', 'sp:free': 'citadel', 'ev:amnesty': 'citadel', 'ev:execution': 'tower' };
@@ -295,6 +300,13 @@ function optionHTML(o, p) {
       ${line || warn ? `<div class="foot">${line ? `<small>${line}</small>` : ''}${warn ? `<small class="warn">${warn}</small>` : ''}</div>` : ''}</div>`;
     return `<div class="card hcard ${sug}" data-opt="${o.id}">${pic}<b>${DISTRICTS[d].short}</b>
       <small>${line}</small>${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
+  }
+  if (o.id.startsWith('v:')) { const v = o.id.slice(2);
+    return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${v}.jpg" alt="" style="width:64px;height:64px;margin:8px auto 0;display:block;border-radius:50%"><b>${esc(o.label)}</b><small>can't detain you</small></div>`; }
+  if (o.id.startsWith('i:') && o.cit === undefined) {
+    const [, k, a] = o.id.split(':'), h = p.hero && game.hero(p.hero);
+    const art = { ht: h && `img/emblem/${h.emblem}.png`, ord: `img/hero/${a}.jpg`, roll: 'img/ui/die-a3.png', take: h && `img/emblem/${game.hero(a).emblem}.png`, give: h && `img/emblem/${h.emblem}.png`, rise: 'img/mtok/intel.png', bond: 'img/ui/bond1.png' }[k];
+    return `<div class="card act hcard ${sug}" data-opt="${o.id}"><div class="pic art contain"><img src="${art}" alt=""></div><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div>`;
   }
   if (o.dir) return `<div class="card dir hcard ${sug}" data-opt="${o.id}"><img src="${dirArt(o.dir)}" alt=""><b>${dirInfo(o.dir).name}</b><small>${dirInfo(o.dir).text}</small></div>`;
   if (o.heroCard) { const h = game.hero(o.heroCard);
@@ -329,7 +341,7 @@ function renderPanel(s) {
       <button class="btn" data-a="setup">${ui.guide ? 'New game' : 'Play again'}</button><button class="btn alt" data-a="undo">↶ Undo last move</button><button class="btn alt" data-a="log">Read the log</button></div>`;
   } else if (cur) {
     const p = cur.p;
-    const isCard = (o) => !isSmall(o) && (o.card || o.dir || o.heroCard || o.cit !== undefined || (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) || p.kind === 'action');
+    const isCard = (o) => !isSmall(o) && (/^(i|v):/.test(o.id) || o.card || o.dir || o.heroCard || o.cit !== undefined || (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) || p.kind === 'action');
     const cards = p.options.filter(isCard), coins = p.options.filter(o => o.id.startsWith('n:')), place = p.options.filter(o => o.place);
     const rest = p.options.filter(o => !cards.includes(o) && !coins.includes(o) && !place.includes(o));
     html += `${ui.save.answers.length ? '<button class="undo" data-a="undo">↶ Undo</button>' : ''}<button class="undo" data-a="ask">💬 Ask</button><div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
@@ -362,7 +374,7 @@ function districtSheet(d) {
 }
 function eventSheet() {
   const s = game.s, e = evInfo(s.event);
-  const card = `<img class="realcard ev" src="img/event/${s.event}.jpg" alt="${esc(e.name)}">`;
+  const card = `<img class="realcard ev" src="img/event/${e.none ? 'sback' : s.event}.jpg" alt="${esc(e.name)}">`;
   const text = game.solo
     ? `<h3>${e.name}</h3>${e.countdown ? '' : `<span class="k">🛡 Security Protocol</span>${Array.isArray(e.prot) ? `Stopped if a Hero ends the round in ${e.prot.map(d => DISTRICTS[d].name).join(' or ')}.` : 'Stopped if the Heroes discard 2 Trust together at round\'s end.'} Otherwise a special Guard joins the City.
       <span class="k">Breakthrough (only if the Protocol was stopped)</span>${e.bt}`}
@@ -372,7 +384,10 @@ function eventSheet() {
       return `<div class="sv"><img class="realcard" src="img/servant/${id}.jpg" alt="${SERVANTS[id].name}">${mv ? `<img class="realcard mv" src="img/move/${mv.startsWith('maint') ? 'maint' : mv}.jpg" alt="">` : ''}
         <small><b>${SERVANTS[id].name}</b> · in ${DISTRICTS[v.at].short}<br>${PRIORITY[id].map(a => ACTION_NAME[a]).join(' → ')}<br>Detains: ${DETAIN_TEXT[id]}</small></div>`; }).join('')}</div>
       <p>Servant Movement deck: ${s.mvDeck.length} left. ${s.sgRes} special Guards in reserve. Progress marker at <b>${PROGRESS_STEPS[s.prog]}</b>.</p>` : '';
-  openSheet('City Event', `<div class="evwrap">${card}<div class="evcard">${text}</div></div>${servants}
+  const ms = s.ms, mission = ms ? `<h3>Missions · ${MISSION_SETS[ms.set].name} · Riot tokens: ${s.riotCards}</h3><div class="srow">${MISSION_SETS[ms.set].m.map(id => {
+      const st = ms.done.includes(id) ? '✅ Complete' : ms.live.includes(id) ? '▶ In play' : '⏳ After the first two';
+      return `<div class="sv"><img class="realcard mcard" src="img/mission/${id}.jpg" alt="${MISSIONS[id].name}"><small><b>${MISSIONS[id].name}</b> · ${st}<br><b>Objective:</b> ${MISSIONS[id].obj}<br>${MISSIONS[id].how}<br><b>Reward:</b> ${MISSIONS[id].adv}</small></div>`; }).join('')}</div>` : '';
+  openSheet('City Event', `<div class="evwrap">${card}<div class="evcard">${text}</div></div>${mission}${servants}
     <h3>Published Directives (${s.dirPub.length}/3)</h3>
     <div class="cards">${s.dirPub.map(d => `<div class="dcard"><img class="realcard" src="${dirCard(d)}" alt="${dirInfo(d).name}"><small>${dirInfo(d).text}</small></div>`).join('') || '<i>None yet.</i>'}</div>
     <p>The Machine holds <b>${s.dirHand.length}</b> unpublished Directive${s.dirHand.length === 1 ? '' : 's'}; ${s.dirDeck.length} left in the deck.</p>
@@ -471,7 +486,7 @@ function banner(html) { const b = document.createElement('div'); b.className = '
 
 // ───────────── events ─────────────
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-opt],[data-a],[data-hero],[data-plan],[data-tut],[data-mode],[data-level],[data-z],[data-d]');
+  const t = e.target.closest('[data-opt],[data-a],[data-hero],[data-plan],[data-tut],[data-mode],[data-level],[data-mis],[data-z],[data-d]');
   if (!t) { if (e.target === sheet) closeSheet(); return; }
   if (t.dataset.opt && cur && !sheet.contains(t)) {
     if (t.classList.contains('hcard') && ui.raised !== t.dataset.opt) { ui.raised = t.dataset.opt; return render(); } // first tap lifts it
@@ -482,6 +497,7 @@ document.addEventListener('click', (e) => {
   if (t.dataset.plan) { pick.plan = +t.dataset.plan; return setup(); }
   if (t.dataset.mode) { pick.mode = t.dataset.mode; return setup(); }
   if (t.dataset.level) { pick.level = t.dataset.level; return setup(); }
+  if (t.dataset.mis) { pick.missions = +t.dataset.mis; return setup(); }
   if (t.dataset.tut) { pick.tutorial = t.dataset.tut === '1'; return setup(); }
   if (t.dataset.hero && !game) { const h = t.dataset.hero; pick.heroes = pick.heroes.includes(h) ? pick.heroes.filter(x => x !== h) : [...pick.heroes, h].slice(-3); return setup(); }
   if (t.dataset.hero && game) return heroSheet(t.dataset.hero);
@@ -489,7 +505,7 @@ document.addEventListener('click', (e) => {
   switch (a) {
     case 'setup': pick.mode = 'ovm'; game = null; cur = null; closeSheet(); return setup();
     case 'title': return title();
-    case 'go': return start({ heroes: pick.heroes, ...(pick.mode === 'solo' ? { mode: 'solo', level: pick.level } : { plan: pick.plan }), tutorial: pick.tutorial, seed: Math.floor(Math.random() * 2 ** 31) });
+    case 'go': return start({ heroes: pick.heroes, ...(pick.mode === 'solo' ? { mode: 'solo', level: pick.level, missions: pick.missions } : { plan: pick.plan }), tutorial: pick.tutorial, seed: Math.floor(Math.random() * 2 ** 31) });
     case 'resume': { const sv = store.get('gm:save'); if (sv) start(sv.opts, sv.answers); return; }
     case 'first': return start({ ...FIRST_GAME });
     case 'next': ui.pages.shift(); return render();

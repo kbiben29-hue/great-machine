@@ -54,7 +54,7 @@ export const BONDS_BY_STAGE = [6, 7, 8, 9, 10, 12, 12];
 
 // Assault die: 2, 2, 3, 3, 4, shield. Escape die: running man or handcuffs.
 export const ASSAULT = [2, 2, 3, 3, 4, 0];
-// The rulebook doesn't print how many faces of the Escape die are handcuffs. We use 4 running / 2 handcuffs.
+// Checked on the real die: 4 running-man faces, 2 handcuffs.
 export const ESCAPE = ['run', 'run', 'run', 'run', 'cuffs', 'cuffs'];
 
 // City Events (One-vs-Many). `now` = during this round only / at the end of this round only,

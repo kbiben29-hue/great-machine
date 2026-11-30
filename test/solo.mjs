@@ -21,6 +21,7 @@ function check(g, where) {
     if (h.trust < 0 || h.trust > 8) throw new Error(`${where}: ${h.id} trust ${h.trust}`);
     if (h.hand.length + h.lost.length !== 9) throw new Error(`${where}: ${h.id} cards`);
   }
+  if (s.riotCards < 0) throw new Error(`${where}: riot tokens`);
   if (s.bonds !== 0) throw new Error(`${where}: bonds`);
   if (s.dirPub.length > 3 || s.dirHand.length > 1) throw new Error(`${where}: Directive hand/published`);
   if (s.dirDeck.length + s.dirHand.length + s.dirPub.length + s.dirGone.length !== 9) throw new Error(`${where}: Directives`);
@@ -29,8 +30,10 @@ function check(g, where) {
   if (!g.layoutValid(s.layout)) throw new Error(`${where}: City layout broken`);
 }
 
-for (const level of Object.keys(LEVELS)) {
-  res[level] = { heroes: 0, machine: 0, rounds: 0 };
+const RUNS = [...Object.keys(LEVELS).map(l => [l, 0]), ...[1, 2, 3, 4].map(m => ['novice', m])];
+for (const [level, mis] of RUNS) {
+  const key = mis ? `missions ${mis}` : level;
+  res[key] = { heroes: 0, machine: 0, rounds: 0, done: 0 };
   for (let i = 0; i < N; i++) {
     const heroes = [...HIDS].sort(() => Math.random() - 0.5).slice(0, 3);
     let g;
@@ -41,20 +44,20 @@ for (const level of Object.keys(LEVELS)) {
       if (!p.options.some(o => o.id === a)) throw new Error(`bot answered ${a}`);
       return a;
     } };
-    g = new Game({ seed: 5000 + i, heroes, io, mode: 'solo', level });
+    g = new Game({ seed: 5000 + i, heroes, io, mode: 'solo', level, missions: mis });
     try {
       const w = await Promise.race([g.run(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 5000))]);
       if (!w) throw new Error('no winner');
       check(g, 'end');
-      res[level][w]++; res[level].rounds += g.s.round;
+      res[key][w]++; res[key].rounds += g.s.round; res[key].done += g.s.ms?.done.length || 0;
       g.s.evPast.forEach(e => evSeen.add(e)); [...g.s.dirPub, ...g.s.dirGone, ...g.s.dirHand].forEach(d => dirSeen.add(d));
     } catch (e) {
-      fails++; console.log(`${level} game ${i} (seed ${5000 + i}) FAILED: ${e.stack.split('\n').slice(0, 3).join(' | ')}`);
+      fails++; console.log(`${key} game ${i} (seed ${5000 + i}) FAILED: ${e.stack.split('\n').slice(0, 3).join(' | ')}`);
       console.log(g.lines.slice(-10).map(l => '   ' + l.text).join('\n'));
       if (fails > 4) process.exit(1);
     }
   }
 }
-for (const [l, r] of Object.entries(res)) console.log(`Solo ${LEVELS[l].name}: Heroes ${r.heroes}, Great Machine ${r.machine}, avg ${(r.rounds / N).toFixed(1)} rounds`);
-console.log(`Solo City Events seen: ${evSeen.size}/${Object.keys(SOLO_EVENTS).length}, Directives seen: ${dirSeen.size}/${Object.keys(SOLO_DIRECTIVES).length}, ${fails} failures`);
+for (const [l, r] of Object.entries(res)) console.log(`Solo ${LEVELS[l]?.name || 'Novice, ' + l}: Heroes ${r.heroes}, Great Machine ${r.machine}, avg ${(r.rounds / N).toFixed(1)} rounds${l.startsWith('missions') ? `, ${(r.done / N).toFixed(1)} Missions done` : ''}`);
+console.log(`Solo City Events seen: ${evSeen.size}/${Object.keys(SOLO_EVENTS).length - 1}, Directives seen: ${dirSeen.size}/${Object.keys(SOLO_DIRECTIVES).length}, ${fails} failures`);
 if (fails) process.exit(1);

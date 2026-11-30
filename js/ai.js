@@ -3,7 +3,8 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=18';
+import { msAccess } from './missions.js?v=19';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=19';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1
@@ -242,7 +243,7 @@ export function accessScores(g, h) {
     if (s.event === 'nonesafe' && MAJORS.includes(d)) v -= 2;
     if (s.event === 'oppression' && MAJORS.includes(d)) v += 1;
     if (s.heroes.some(x => x !== h && x.choice === d) && !(g.solo && s.event === 's_coordinated')) v -= 2.5; // you'd have to share the Citizens' Trust
-    if (g.solo) { const [dv, dwhy] = soloAccess(g, h, d); v += dv; if (dwhy) why = dwhy; }
+    if (g.solo) { const [dv, dwhy] = soloAccess(g, h, d); v += dv; if (dwhy) why = dwhy; const [mv, mwhy] = msAccess(g, h, d); v += mv; if (mwhy && mv > 1) why = mwhy; }
     if (s.event === 'stalkers' || s.event === 'househouse' || s.event === 'bread') v -= 1.2 * g.servantsIn(d).length;
     if (s.event === 'sneaking' && MAJORS.includes(d)) v += 1.5;
     if (s.event === 'liberty' && MINORS.includes(d)) v += 0.8;
@@ -305,6 +306,12 @@ function soloActionScores(g, p) {
   if (ev === 's_clandestine') for (const o of p.options) if (o.id.startsWith('sp:')) o.score += 3;
   if (ev === 's_foment' && g.s.disc <= g.s.rf.discStart) { bump('incite', 2); bump('sp:central', 2); }
   if (ev === 's_elections') bump('gain', 1.5);
+  const ms = g.s.ms, h = g.hero(p.hero);
+  if (ms && h) {
+    if (ms.live.includes('guardc') && ms.cores.includes(h.at)) bump('attack', 3);
+    if (ms.live.includes('class') && ms.ht[h.id] == null) bump('identify', 1.5);
+    if (ms.live.includes('falsif') && ms.intel != null && g.citAt(ms.intel) === h.at && h.at !== 'citadel') bump('movecit', 4);
+  }
 }
 export function heroBot(p, g) {
   if (g.solo && p.kind === 'action') soloActionScores(g, p);

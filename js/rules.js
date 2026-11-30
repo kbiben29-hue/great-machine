@@ -38,5 +38,11 @@ export const RULES = `
 <li><b>Special Guards</b> (blue) cost 1 Trust less to break and go back to the box when broken.</li>
 <li><b>Closing:</b> 1. Security Protocol (a Hero in the District shown, or pay 2 Trust; otherwise a special Guard joins the City). 2. Breakthrough, if you stopped the Protocol. 3. The Master Plan advances unless the event's condition is met. Then Levy and Pacify.</li>
 <li><b>A successful Riot</b> also leaves a Raid token. On Novice, Easy, Normal and Hard each successful Riot moves the Master Plan back 1.</li></ul>
+<h3>Solo Missions (optional)</h3>
+<p>Four sets of three Mission cards: I. Know Thy Enemy, II. Breach in the System, III. Bugs in the Gears, IV. Resist the Inevitable. Missions A and B are in play from the start; C comes in once A and B are both done.</p>
+<ul><li>Each Mission has an <b>Objective</b> (checked at the end of the round, after the Master Plan step) and a <b>reward</b>.</li>
+<li>Each completed Objective gives a <b>Riot token</b>. With Missions you need one to start a Riot. A failed Riot keeps the token; a successful one uses it. The Riot Stage still counts as a Riot without one.</li>
+<li><b>Interaction:</b> once per turn, after you move and before your Action (even if you were detained, unless the Mission says otherwise).</li>
+<li>You win with 3 Objectives and 3 Riots, or 2 Objectives, 2 Riots and the Riot Stage.</li></ul>
 <h3>About this app</h3>
-<p>This is an unofficial fan-made learning tool. The rules text is our own summary. The pictures come from the official rulebook (© CrowD Games). The rulebook doesn't say how many faces of the Escape die show handcuffs, so this app uses 2 of 6.</p>`;
+<p>This is an unofficial fan-made learning tool. The rules text is our own summary. The pictures come from the official rulebook (© CrowD Games). The Escape die has 4 running-man faces and 2 handcuffs, like the real one.</p>`;

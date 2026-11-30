@@ -2,9 +2,10 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=18';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=18';
-import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=18';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=19';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=19';
+import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=19';
+import { msSetup, msRoundStart, msMoved, msEndMove, msEndTurn, msInteract, msActions, msDoAction, msRiotBreak, msLeaderCanJump, msLeaderJump, msGuardBroken, msHasCore, msDroneRoll, msArrested, msCanRiot } from './missions.js?v=19';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -60,7 +61,7 @@ export class Game {
     const II = this.shuffle(Object.keys(EVENTS).filter(e => EVENTS[e].set === 2)).slice(0, 6);
     s.evDeck = [...I, ...II, 'countdown']; s.event = null; s.evPast = [];
     s.rf = {}; s.gmMarks = [];
-    if (this.solo) soloSetup(this);
+    if (this.solo) { soloSetup(this); msSetup(this); }
   }
 
   // ───────────── the City ─────────────
@@ -119,7 +120,7 @@ export class Game {
   // ───────────── Citizens ─────────────
   stage() { return this.s.disc >= 18 ? 6 : Math.floor(this.s.disc / 3); }
   riotStage() { return this.s.disc >= 18; }
-  isActive(t) { return t.k !== 'T' && (this.riotStage() || +t.k <= this.stage()); }
+  isActive(t) { if (this.s.ms?.cls && t.k === this.s.ms.cls && t.k !== 'T') return true; return t.k !== 'T' && (this.riotStage() || +t.k <= this.stage()); }
   citsIn(d) { return this.s.D[d].cits.filter(c => c !== null).map(c => this.s.tok[c]); }
   freeSq(d) { return this.s.D[d].cits.filter(c => c === null).length; }
   placeCit(d, id) { const a = this.s.D[d].cits, i = a.indexOf(null); if (i < 0) return false; a[i] = id; return true; }
@@ -132,7 +133,7 @@ export class Game {
     if (this.ev === 'order' && !t.rev) { t.ident = true; t.rev = true; this.log(`Order vs. Disorder: the ${this.citLabel(t)} is revealed!`, 'gm'); return; }
     t.ident = true;
   }
-  arrest(id) { const t = this.s.tok[id]; this.removeCit(id); t.ident = false; t.rev = false; this.s.arrested.push(id); this.s.rf.arrested = true; }
+  arrest(id) { if (this.s.ms) msArrested(this, id); const t = this.s.tok[id]; this.removeCit(id); t.ident = false; t.rev = false; this.s.arrested.push(id); this.s.rf.arrested = true; }
   returnArrested(d, asIdentified) {
     const s = this.s; if (!s.arrested.length) return null;
     const id = s.arrested.splice(this.r(s.arrested.length), 1)[0];
@@ -199,11 +200,14 @@ export class Game {
   async opening() {
     const s = this.s; s.phase = 'opening';
     s.gmMarks = [];
-    if (s.event !== 'countdown' && s.event !== 's_countdown') { s.event = s.evDeck.shift(); s.evPast.push(s.event); }
+    if (this.solo && s.ms?.forgery === s.round) { s.savedEv = s.event; s.event = 's_none'; }
+    else if (s.event === 's_none') { s.event = s.savedEv === 's_countdown' ? 's_countdown' : s.evDeck.shift(); if (s.event !== 's_countdown') s.evPast.push(s.event); }
+    else if (s.event !== 'countdown' && s.event !== 's_countdown') { s.event = s.evDeck.shift(); s.evPast.push(s.event); }
     this.log(`— Round ${s.round} —`, 'round');
     const E = this.evInfo();
     this.log(this.solo ? `City Event: ${E.name}.${E.sup ? ' ' + E.sup : ''}` : `City Event: ${E.name}. ${E.now}`, 'event');
     this.note('opening');
+    if (this.solo) await msRoundStart(this);
     if (!this.solo) {
       const gain = BONDS_BY_STAGE[this.stage()] + (this.pub('levy') ? 3 : 0) + (s.event === 'trustbonds' ? 2 : 0);
       s.bonds += gain; this.log(`The Great Machine receives ${gain} Bonds (${s.bonds} in total).`, 'gm');
@@ -337,14 +341,18 @@ export class Game {
     const left = [...s.heroes];
     while (left.length) {
       let h = left[0];
-      if (s.event === 's_network' && left.length > 1) {
-        const r = await this.ask({ kind: 'hero', text: 'Establish the Network: which Hero takes their turn next?', options: left.map(x => ({ id: 'h:' + x.id, label: this.hname(x), heroCard: x.id, score: x === left[0] ? 1 : 0 })) });
+      const jumper = left.slice(1).find(x => msLeaderCanJump(this, x));
+      if ((s.event === 's_network' || jumper) && left.length > 1) {
+        const free = s.event === 's_network', opts = free ? left : [left[0], jumper];
+        const r = await this.ask({ kind: 'hero', text: free ? 'Establish the Network: which Hero takes their turn next?' : `Rebellion Leader: the ${this.hname(jumper)} may spend a Hero token to go now. Who goes next?`, options: opts.map(x => ({ id: 'h:' + x.id, label: this.hname(x), heroCard: x.id, score: x === left[0] ? 1 : 0 })) });
         h = this.hero(r.slice(2));
+        if (!free && h === jumper) { msLeaderJump(this); this.log(`The ${this.hname(h)} spends a Hero token to act out of turn.`, 'hero'); }
       }
       left.splice(left.indexOf(h), 1);
       s.active = h.id;
       await this.moveHero(h);
       if (!h.finished) await this.heroActions(h);
+      if (this.solo) msEndTurn(this, h);
       this.io?.update?.(this);
     }
     s.active = null;
@@ -364,11 +372,13 @@ export class Game {
       this.log('The running man — slipped past the Guards!', 'good');
     }
     h.at = to;
+    if (this.solo) msMoved(this, h, path.slice(1));
     this.log(path.length > 1 ? `${this.hname(h)} moves to ${this.dname(to)} (${path.map(d => DISTRICTS[d].short).join(' → ')}).` : `${this.hname(h)} stays in ${this.dname(to)}.`, 'hero');
     this.io?.update?.(this);
     if (this.solo) {
       if (caught) { h.detained = true; h.finished = true; s.rf.detained.push({ h: h.id, d: to, by: 'move' }); this.forfeit(h, h.choice, 'No Access!'); }
       if (this.servantsIn(to).length) await soloDetain(this, h);
+      msEndMove(this, h); await msInteract(this, h);
       return;
     }
     if (s.raids.includes(to)) s.rf.raidedOK.push(to);
@@ -416,7 +426,7 @@ export class Game {
     if (D.g > 0) add('attack', 'Attack a Guard', h.id === 'veteran' ? 0 : 1, 'Pay Trust, roll the Assault die', 1.2 + (cits.length >= 3 ? 0.6 : 0) - (T < 3 ? 2 : 0), true);
     if (unk.length) add('identify', 'Identify Citizens', u, `${u} Trust each — peek at who they are`, 1.5 + unk.length * 0.2 - u * 0.3);
     if (cits.length && T >= 1) add('movecit', 'Move Citizens', 1, '1 Trust per District each Citizen leaves', 0.1);
-    if (cits.length && !s.riotTok.includes(d) && !done.length) {
+    if (cits.length && !s.riotTok.includes(d) && !done.length && msCanRiot(this)) {
       const c = u * unk.length, act = cits.filter(t => t.rev || t.ident).length;
       add('riot', 'Start a Riot', c, `Reveal all Citizens here — need more active Citizens than Guards and Traitors`, this.riotHint(h, d), true);
     }
@@ -434,6 +444,7 @@ export class Game {
       add('sp:discard', 'Discard from its hand', u, `Look at the Great Machine's ${s.dirHand.length} Directive${s.dirHand.length === 1 ? '' : 's'} and discard one`, s.dirHand.length * 1.4, s.dirHand.length > 0);
       add('sp:free', 'Free an arrested Citizen', u, 'Return 1 arrested Citizen to the City as identified', 1.1, s.arrested.length > 0);
     }
+    if (this.solo) msActions(this, h, add, u);
     if (this.solo) {
       const has = (id) => o.some(x => x.id === id), mid = ['tower', 'citadel', 'nexus'].includes(d);
       if (s.event === 's_fakeinn' && (d === 'tower' || d === 'nexus') && !has('sp:free')) add('sp:free', 'Free an arrested Citizen', u, 'Return 1 arrested Citizen to the City, revealed', 1.1, s.arrested.length > 0);
@@ -468,7 +479,7 @@ export class Game {
       options.push({ id: 'end', label: done.length ? 'End turn' : 'Skip the Action', small: true, score: -0.5 });
       const a = await this.ask({ kind: 'action', hero: h.id, text: `${this.hname(h)} in ${this.dname(h.at)} — ${done.length ? 'second Action' : 'choose an Action'} (${h.trust} Trust).`, options });
       if (a === 'end') break;
-      done.push(a);
+      if (a !== 'ms:lead5') done.push(a);
       await this.doAction(h, a);
       this.io?.update?.(this);
       if (a === 'riot') break;
@@ -481,6 +492,7 @@ export class Game {
     if (a.startsWith('sp:') && maj) { s.rf.special = true; s.rf.spIn.push(d); }
     if (['sp:cancel', 'sp:discard', 'ev:execution'].includes(a)) s.rf.dirKilled = true;
     if (['sp:free', 'ev:amnesty'].includes(a)) s.rf.returned = true;
+    if (a.startsWith('ms:')) return msDoAction(this, h, a);
     switch (a) {
       case 'incite': this.pay(h, u); this.raise(1, `Incitement by the ${this.hname(h)}`); this.note('incite'); break;
       case 'gain': this.gainTrust(h, 1, 'Gain Trust'); break;
@@ -503,15 +515,15 @@ export class Game {
       }
       case 'movecit': {
         for (;;) {
-          const cits = this.citsIn(d); if (!cits.length || h.trust < 1) break;
-          const options = cits.map(t => ({ id: 'c:' + t.id, label: 'Citizen', cit: t.id }));
+          const cits = this.citsIn(d).filter(t => !(s.ms?.intel === t.id && s.ms.intelSet === `${s.round}:${h.id}`)); if (!cits.length || h.trust < 1) break;
+          const options = cits.map(t => ({ id: 'c:' + t.id, label: 'Citizen', cit: t.id, score: s.ms?.intel === t.id ? 3 : 0 }));
           options.push({ id: 'done', label: 'Done', small: true });
           const r = await this.ask({ kind: 'citizen', hero: h.id, text: 'Move which Citizen? (1 Trust per District it leaves)', options });
           if (r === 'done') break;
           const id = +r.slice(2), dist = this.dist(d);
           const dests = DIDS.filter(x => x !== d && this.freeSq(x) && dist[x] <= h.trust);
           if (!dests.length) break;
-          const r2 = await this.ask({ kind: 'district', hero: h.id, text: 'Move it to which District?', options: [...dests.map(x => ({ id: 'd:' + x, label: `${DISTRICTS[x].name} (${dist[x]} Trust)` })), { id: 'done', label: 'Cancel', small: true }] });
+          const r2 = await this.ask({ kind: 'district', hero: h.id, text: 'Move it to which District?', options: [...dests.map(x => ({ id: 'd:' + x, label: `${DISTRICTS[x].name} (${dist[x]} Trust)`, score: s.ms?.intel === id ? -(this.dist(x).citadel ?? 9) : 0 })), { id: 'done', label: 'Cancel', small: true }] });
           if (r2 === 'done') continue;
           const to = r2.slice(2); this.pay(h, dist[to]); this.removeCit(id); this.placeCit(to, id);
           this.log(`The ${this.hname(h)} moves a Citizen from ${this.dname(d)} to ${this.dname(to)} (${dist[to]} Trust).`, 'hero');
@@ -554,12 +566,14 @@ export class Game {
   }
   async attack(h) {
     const s = this.s, d = h.at, D = s.D[d];
-    const sp = D.s > 0; // a special Guard is attacked first: it needs 1 Trust less
+    const core = msHasCore(this, d), sp = !core && D.s > 0; // a special Guard is attacked first (unless one carries a Core token)
+    const twice = msDroneRoll(this, d), roll = () => { const a = ASSAULT[this.r(6)]; if (!twice) return a; const b = ASSAULT[this.r(6)];
+      const pick = (!a ? b : !b ? a : Math.min(a, b)); this.log(`The Drone helps: rolled ${a || 'shield'} and ${b || 'shield'}, keeping ${pick || 'shield'}.`, 'good'); return pick; };
     const mod = (s.event === 'emergency' ? 1 : 0) - (s.event === 'stalkers' && DISTRICTS[d].kind === 'minor' && D.b === 0 ? 1 : 0) - (sp ? 1 : 0);
-    const brk = () => { if (sp) { D.g--; D.s--; s.sgRes++; } else { D.g--; D.b++; } };
+    const brk = () => { if (sp) { D.g--; D.s--; s.sgRes++; } else { D.g--; D.b++; if (core) msGuardBroken(this, d); } };
     this.note('attack');
     if (h.id === 'veteran') {
-      const face = ASSAULT[this.r(6)]; this.io?.roll?.('assault', face);
+      const face = roll(); this.io?.roll?.('assault', face);
       if (!face) { this.log('The Veteran rolls the shield — the attack fails.', 'bad'); return; }
       const need = Math.max(0, face + mod);
       if (need <= h.trust) {
@@ -572,7 +586,7 @@ export class Game {
     const r = await this.ask({ kind: 'number', hero: h.id, text: `How much Trust do you pay to attack the Guard? (die: 2, 2, 3, 3, 4 or shield${mod ? `; ${mod > 0 ? '+1' : '−1'} this round` : ''})`, options });
     const n = +r.slice(2); this.pay(h, n);
     this.log(`The ${this.hname(h)} attacks a Guard in ${this.dname(d)}, paying ${n} Trust…`, 'hero');
-    const face = ASSAULT[this.r(6)]; this.io?.roll?.('assault', face);
+    const face = roll(); this.io?.roll?.('assault', face);
     if (face && n >= face + mod) { brk(); this.log(`Rolled ${face} — the ${sp ? 'special ' : ''}Guard is broken!`, 'good'); }
     else this.log(face ? `Rolled ${face} — the attack fails.` : 'Rolled the shield — the attack fails.', 'bad');
   }
@@ -580,12 +594,14 @@ export class Game {
     const s = this.s, cits = this.citsIn(d), unk = cits.filter(t => !t.ident && !t.rev);
     this.pay(h, this.costGuards(d) * unk.length);
     for (const t of cits) { t.ident = true; t.rev = true; }
-    const act = cits.filter(t => this.isActive(t)), tr = cits.filter(t => t.k === 'T');
+    if (this.solo) await msRiotBreak(this, h, d);
+    const act = cits.filter(t => this.isActive(t)), tr = s.ms?.cls === 'T' ? [] : cits.filter(t => t.k === 'T');
     const opp = s.D[d].g + tr.length + (this.pub('reinforce') ? 1 : 0);
     this.log(`RIOT in ${this.dname(d)}! Revealed: ${cits.map(t => CLASSES[t.k] + (t.k === 'T' ? '' : ' ' + t.k)).join(', ')}.`, 'event');
     this.log(`${act.length} active Citizen${act.length === 1 ? '' : 's'} vs ${opp} for the Great Machine (Guards ${s.D[d].g}, Traitors ${tr.length}${this.pub('reinforce') ? ', Reinforce 1' : ''}).`, 'event');
     this.io?.riot?.(d, act.length > opp);
     if (act.length > opp) {
+      if (s.ms) { s.riotCards--; if (msHasCore(this, d) && s.D[d].g - s.D[d].s > 0) msGuardBroken(this, d); }
       s.riotTok.push(d); s.D[d].b += s.D[d].g - s.D[d].s; s.sgRes = (s.sgRes || 0) + s.D[d].s; s.D[d].s = 0; s.D[d].g = 0;
       this.log(`The Riot succeeds! (${this.riotCount()} of 3)`, 'good'); this.note('riotWin');
       this.checkRiots();

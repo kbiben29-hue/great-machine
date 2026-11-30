@@ -1,7 +1,8 @@
 // Solo & Cooperative Mode (S&C). The Great Machine is run by the Servant Movement deck and each Servant's
 // Action order instead of the js/ai.js player. Rules text here is our own summary of the Reference Guide
 // (S&C section), the S&C Reference cards and the S&C City Event / Directive cards.
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, SERVANTS, CLASSES } from './data.js?v=18';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, SERVANTS, CLASSES } from './data.js?v=19';
+import { msClosing, msServantMoved, msImmune } from './missions.js?v=19';
 
 // Difficulty levels. Benefit 1: the Master Plan goes back 1 after each successful Riot.
 // Benefit 2: the 3 Maintenance cards are in the Movement deck. Benefit 3: Guard Patrol counts as Patrol.
@@ -119,6 +120,8 @@ export const SOLO_EVENTS = {
     bt: 'The Heroes discard 2 Trust → Discontent +1.',
     safe: 'at round\'s end each Hero is in a District next to a District with another Hero.',
     sup: 'The Heroes may take their turns in any order this round.' },
+  s_none: { name: 'No City Event', prot: null, none: true, bt: '', safe: 'always — Forgery of Decrees: no City Event is active this round.',
+    sup: 'A Hero who ends their move in a District with an active Citizen gets 2 Trust.' },
   s_countdown: { name: 'The Countdown', prot: null, countdown: true,
     bt: '', safe: 'never — the Master Plan advances every round from now on.',
     sup: 'No Security Protocol, and no more City Events are drawn.' },
@@ -250,7 +253,9 @@ export function soloGM(g) {
     if (card.t === 'gpatrol') gp = true;
     v.at = to; g.mark(to);
     g.log(`${name} draws ${card.name}${card.t === 'track' ? ` (${card.e})` : ''} — ${to !== from ? `moves to ${g.dname(to)}` : `stays in ${g.dname(to)}`}.`, 'gm');
+    if (to !== from) msServantMoved(g, v, to);
     if (card.t === 'maint') { g.log(`${name} is under Maintenance this round.`, 'gm'); continue; }
+    if (v.off) { g.log(`${name} is switched off (Ambush).`, 'good'); continue; }
     if (g.pub('s_confiscate') && !s.rf.confUsed && to !== from && g.heroesIn(to).length) {
       const h = [...g.heroesIn(to)].sort((a, c) => HEROES[a.id].init - HEROES[c.id].init)[0];
       if (h.trust) { const n = Math.min(2, h.trust); h.trust -= n; s.rf.confUsed = true; g.log(`Confiscate: the ${g.hname(h)} discards ${n} Trust.`, 'gm'); }
@@ -290,7 +295,8 @@ export async function soloDetain(g, h) {
   const s = g.s;
   for (const id of ORDER) {
     const v = s.servants.find(x => x.id === id);
-    if (v.at !== h.at || v.card?.t === 'maint') continue;
+    if (v.at !== h.at || v.card?.t === 'maint' || v.off) continue;
+    if (msImmune(g, h, id)) { g.log(`The ${g.hname(h)} knows ${SERVANTS[id].name}'s weakness and slips past.`, 'good'); continue; }
     s.rf.detained.push({ h: h.id, d: h.at, by: id }); s.rf.servantDetain = true; h.detained = true;
     g.note('detain');
     g.log(`${SERVANTS[id].name} detains the ${g.hname(h)} in ${g.dname(h.at)}!`, 'bad');
@@ -323,18 +329,21 @@ export async function soloClosing(g) {
   s.phase = 'closing'; g.note('closing');
   // Step 1: Security Protocol
   let ok = true;
-  if (!ev.countdown) {
+  if (!ev.countdown && !ev.none) {
     if (ev.prot === 'trust2') ok = await discardTrust(g, 2, `Security Protocol: discard 2 Trust between your Heroes to stop it? Otherwise a special Guard is added to the City.`, 1.2);
     else ok = ev.prot.some(d => heroIn(g, d));
     if (ok) g.log('The Security Protocol is prevented.', 'good');
     else securityProtocol(g, 'Security Protocol');
   }
   // Step 2: Breakthrough
-  if (ok && !ev.countdown) await breakthrough(g, s.event);
+  if (ok && !ev.countdown && !ev.none) await breakthrough(g, s.event);
   // Step 3: the Master Plan
-  if (ev.countdown) g.advance(1, 'The Countdown');
+  if (ev.none) g.log('No City Event this round — the Master Plan holds.', 'good');
+  else if (ev.countdown) g.advance(1, 'The Countdown');
   else if (await safe(g, s.event)) g.log(`The Master Plan holds at this round (${ev.name}).`, 'good');
   else g.advance(1, `City Event: ${ev.name}`);
+  // Step 4: Mission Objectives
+  await msClosing(g);
   // End-of-round Directives
   if (g.pub('s_levy')) progress(g, 1, 'Levy');
   if (g.pub('s_pacify') && s.servants.filter(v => DISTRICTS[v.at].kind === 'minor').length >= 2 && !g.riotStage()) g.drop(1, 'Pacify');
@@ -415,7 +424,7 @@ export function soloSetup(g) {
   for (const v of s.servants) v.card = null;
   s.heroes.forEach((h, i) => { h.emblem = EMBLEMS[i]; });
   s.dirDeck = g.shuffle(Object.keys(SOLO_DIRECTIVES));
-  const ev = g.shuffle(Object.keys(SOLO_EVENTS).filter(e => e !== 's_countdown')).slice(0, 12);
+  const ev = g.shuffle(Object.keys(SOLO_EVENTS).filter(e => e !== 's_countdown' && e !== 's_none')).slice(0, 12);
   s.evDeck = [...ev, 's_countdown'];
 }
 export { MINORS };
