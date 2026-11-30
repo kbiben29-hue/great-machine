@@ -1,8 +1,8 @@
 // Solo & Cooperative Mode (S&C). The Great Machine is run by the Servant Movement deck and each Servant's
 // Action order instead of the js/ai.js player. Rules text here is our own summary of the Reference Guide
 // (S&C section), the S&C Reference cards and the S&C City Event / Directive cards.
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, SERVANTS, CLASSES } from './data.js?v=20';
-import { msClosing, msServantMoved, msImmune } from './missions.js?v=20';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, SERVANTS, CLASSES } from './data.js?v=21';
+import { msClosing, msServantMoved, msImmune } from './missions.js?v=21';
 
 // Difficulty levels. Benefit 1: the Master Plan goes back 1 after each successful Riot.
 // Benefit 2: the 3 Maintenance cards are in the Movement deck. Benefit 3: Guard Patrol counts as Patrol.
