@@ -3,8 +3,8 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { msAccess } from './missions.js?v=23';
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=23';
+import { msAccess } from './missions.js?v=24';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=24';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1
@@ -141,7 +141,7 @@ function guardMoves(g, reserve) {
       if (g.guardRoom(to) < 1 || lost.has(to)) continue;
       let want = 0.35 * g.heroesIn(to).length + 0.6 * (exposed(to, s.D[to].g) - exposed(to, s.D[to].g + 1));
       if (to === 'central') want += 0.35 * Math.max(0, g.citsIn(to).length - s.D[to].g);
-      if (s.event === 'sneaking') want += s.D[to].g + 1 > g.citsIn(to).length ? 0.6 : 0;
+      if (s.event === 'sneaking' && MINORS.includes(to)) want += s.D[to].g + 1 > g.citsIn(to).length ? 0.6 : 0;
       for (const from of DIDS) {
         if (from === to || s.D[from].g < 1 || gained.has(from)) continue;
         const lose = 0.35 * g.heroesIn(from).length + 0.6 * (exposed(from, s.D[from].g - 1) - exposed(from, s.D[from].g))
