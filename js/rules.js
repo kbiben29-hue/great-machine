@@ -27,5 +27,16 @@ export const RULES = `
 <p>Each failed Raid raises Discontent by 1. Then the City Event's end-of-round effect happens, and its Master Plan condition is checked. From round 13, <i>The Countdown</i> advances the Plan every round.</p>
 <h3>Discontent & Citizens</h3>
 <p>Every 3 slots is a Stage. At Stage N, Citizens numbered ≤ N (1 Artists, 2 Scientists, 3 Merchants, 4 Industrialists, 5 Nobles) are <b>active</b>. Traitors never are.</p>
+<h3>Solo &amp; Co-op mode</h3>
+<p>The Great Machine is played by its Solo deck. It has no Bonds. Setup: Master Plan by difficulty, all 3 Servants in the Grand Citadel, a deck of 12 Solo City Events with <i>The Countdown</i> under it, and the 9 Solo Directives.</p>
+<ul><li><b>Servants</b> act in order: Phantasmer, Judgementor, Lex Hecate. Each draws a Movement card: <i>Direction</i> (leave through that side of its District, or the next side clockwise), <i>Tracking</i> (go to the Hero with that emblem), <i>Heart of the City</i> (Central Square), <i>Patrol</i> (stay), <i>Guard Patrol</i> (stay and place a special Guard instead of acting), <i>Maintenance</i> (do nothing this round).</li>
+<li>Then it takes the first Action it can from its list. Phantasmer: Repair → District Action → Arrest. Judgementor: Arrest → Repair → District Action. Lex Hecate: District Action → Arrest → Repair. Repair stands up all broken Guards. Arrest takes the lowest-numbered revealed active Citizen. If it can do nothing, the Security Protocol runs. In a District with a Raid token it takes 2 Actions.</li>
+<li><b>District Actions:</b> Minor District: Progress +1. Central Square: Progress + (Citizens − Guards). Tower or Citadel: publish its Directive, or draw one if it has none (it holds at most 1). Control Nexus: swap 2 random Districts.</li>
+<li><b>Progress marker:</b> moves Zero → Riot → 5 → 4 → 3 → 2 → 1. When it reaches the Stage of Discontent it goes back to Zero and the Master Plan advances.</li>
+<li><b>Detainment:</b> ending your move with a Servant. Phantasmer: Progress +3, carry on. Judgementor: lose all Trust, turn over. Lex Hecate: forfeit your Access card, turn over. Handcuffs on the Escape die: forfeit your Access card, turn over.</li>
+<li><b>Citizens:</b> identifying a Citizen reveals it at once.</li>
+<li><b>Special Guards</b> (blue) cost 1 Trust less to break and go back to the box when broken.</li>
+<li><b>Closing:</b> 1. Security Protocol (a Hero in the District shown, or pay 2 Trust; otherwise a special Guard joins the City). 2. Breakthrough, if you stopped the Protocol. 3. The Master Plan advances unless the event's condition is met. Then Levy and Pacify.</li>
+<li><b>A successful Riot</b> also leaves a Raid token. On Novice, Easy, Normal and Hard each successful Riot moves the Master Plan back 1.</li></ul>
 <h3>About this app</h3>
 <p>This is an unofficial fan-made learning tool. The rules text is our own summary. The pictures come from the official rulebook (© CrowD Games). The rulebook doesn't say how many faces of the Escape die show handcuffs, so this app uses 2 of 6.</p>`;

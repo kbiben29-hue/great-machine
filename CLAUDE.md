@@ -35,3 +35,10 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
 - Every file is loaded with `?v=N`. Run `python3 tools/bump-version.py` before each push.
 - `npm test` runs 300 bot games and checks that Citizens (30), Guards (18), Access cards (9 per Hero) and Directives (9) are all accounted for.
   `SMART=1 node test/sim.mjs 300` makes the Heroes follow the tutorial hints, to check how well the hints play.
+- Solo & Co-op mode: `new Game({ mode: 'solo', level })` (`this.solo`). `js/solo.js` holds the S&C data (LEVELS, Movement deck
+  `MOVES`, Servant `PRIORITY`, `SOLO_EVENTS` with `prot`/`bt`/`safe`/`sup`, `SOLO_DIRECTIVES` with `s_` ids) and runs the Machine:
+  `soloGM` (draw a card per Servant, move, first available Action), `soloDetain`, `soloClosing` (Protocol → Breakthrough → Plan).
+  No Bonds; `s.prog` is the Progress marker (0 = Zero, steps Riot,5,4,3,2,1). Special Guards: `D.s` of `D.g` are special, `s.sgRes` in reserve.
+  Heroes carry an `emblem` for Tracking cards. Identifying reveals at once. `test/solo.mjs` plays every difficulty.
+- Real card photos: `img/access/<hero>-<district>.jpg`, `img/event/<event id>.jpg`, `img/dirc/<directive id>.jpg`,
+  `img/servant/`, `img/herocard/`, `img/move/` (Servant Movement cards), `img/emblem/`.
