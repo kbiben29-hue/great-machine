@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=28';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=28';
-import { COACH } from './coach.js?v=28';
-import { RULES } from './rules.js?v=28';
-import { suggest } from './ai.js?v=28';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=28';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=28';
-import { askGemini } from './gemini.js?v=28';
-import { systemPrompt, describeGame, md } from './ask.js?v=28';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=28';
+import { Game, roman, pct } from './engine.js?v=29';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=29';
+import { COACH } from './coach.js?v=29';
+import { RULES } from './rules.js?v=29';
+import { suggest } from './ai.js?v=29';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=29';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=29';
+import { askGemini } from './gemini.js?v=29';
+import { systemPrompt, describeGame, md } from './ask.js?v=29';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=29';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -27,7 +27,7 @@ const portrait = (id, cls) => `<img class="${cls}" src="img/hero/${id}.jpg" alt=
 // Directives: art for the small icons, the real card for sheets. Solo ones have their own cards.
 const dirInfo = (d) => DIRECTIVES[d] || SOLO_DIRECTIVES[d];
 const dirArt = (d) => `img/dir/${SOLO_DIRECTIVES[d]?.img || d}.jpg`;
-const V = '?v=28'; // cache-buster for card pictures (bumped by tools/bump-version.py)
+const V = '?v=29'; // cache-buster for card pictures (bumped by tools/bump-version.py)
 const dirCard = (d) => `img/dirc/${d}.jpg${V}`;
 const evCard = (id) => `img/event/${evInfo(id)?.none ? 'sback' : id}.jpg${V}`;
 // A real card in your hand: the scan fills the card and a short line sits over its foot.
@@ -104,7 +104,7 @@ function start(opts, answers = []) {
       if (ui.showHint && ui.hint) ui.raised = ui.hint.id;
       render();
     }),
-    log: () => { if (!replay.length) scheduleRender(); },
+    log: (text, cls) => { if (!replay.length) { scheduleRender(); callout(text, cls); } },
     coach: (id) => { if (opts.mode === 'solo' && COACH['solo_' + id]) id = 'solo_' + id;
       if (ui.guide || !ui.tutorial || ui.seen.has(id) || !COACH[id]) return; ui.seen.add(id); ui.note = id; ui.coachMin = false; },
     update: () => { if (!replay.length) scheduleRender(); },
@@ -532,6 +532,40 @@ function flipToken(d) {
   const t = document.createElement('div'); t.className = 'flip';
   t.innerHTML = `<img src="img/dtok/${d}.png" alt=""><span>${DISTRICTS[d].name}</span>`;
   box.appendChild(t); setTimeout(() => t.remove(), 2400);
+}
+// Big moments get a callout over the board: who did what, with their picture, and the District it happened in glows.
+const callQ = [];
+function calloutPic(text) {
+  const H = Object.entries(HEROES).find(([, h]) => text.includes(h.role) || text.includes(h.name));
+  if (H) return `img/hero/${H[0]}.jpg`;
+  const V = Object.entries(SERVANTS).find(([, v]) => text.includes(v.name)); if (V) return `img/hero/${V[0]}.jpg`;
+  if (/^RIOT|Riot succeeds|Riot fails/.test(text)) return 'img/ui/riot.png';
+  if (/Rolled|die|Guard is broken|breaks a/.test(text)) return 'img/ui/die-a3.png';
+  if (/Bond/.test(text)) return 'img/ui/bond1.png';
+  if (/Trust/.test(text)) return 'img/ui/trust1.png';
+  if (/Discontent/.test(text)) return 'img/ui/progress.jpg';
+  return null;
+}
+function callout(text, cls) {
+  if (!['hero', 'good', 'bad', 'event', 'gm'].includes(cls) || !$('#city')) return;
+  if (/^(Fowler|Vagabond|Actress|Physician|Veteran|Artificer) stays in/.test(text)) return;
+  if (callQ.length > 3) { const i = callQ.findIndex((c, k) => k > 0 && c.cls === 'gm'); callQ.splice(i > 0 ? i : 1, 1); } // never let them pile up
+  callQ.push({ text, cls }); if (callQ.length === 1) nextCallout();
+}
+function nextCallout() {
+  const c = callQ[0]; if (!c) return;
+  const pic = calloutPic(c.text), big = c.cls === 'good' || c.cls === 'event' || c.cls === 'bad';
+  const el = document.createElement('div'); el.className = `callout ${c.cls} ${big ? 'big' : ''}`;
+  el.innerHTML = `${pic ? `<img src="${pic}" alt="">` : ''}<span>${esc(c.text.replace(/ \([^)]*→[^)]*\)/, ''))}</span>`;
+  const b = $('#board')?.getBoundingClientRect(); if (b) el.style.top = `${b.top + 14}px`;
+  document.body.appendChild(el);
+  // light up the District it happened in (the last one named, e.g. where someone moved to)
+  const ds = Object.entries(DISTRICTS).filter(([, x]) => c.text.includes(x.name)).sort((x, y) => c.text.lastIndexOf(y[1].name) - c.text.lastIndexOf(x[1].name));
+  const tile = ds[0] && document.querySelector(`.tile[data-d="${ds[0][0]}"]`);
+  if (tile) { const r = tile.getBoundingClientRect(), g = document.createElement('div'); g.className = `tileglow ${c.cls}`;
+    Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(g); setTimeout(() => g.remove(), 1400); }
+  const ms = c.cls === 'gm' ? 1100 : big ? 1900 : 1500;
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); callQ.shift(); nextCallout(); }, 250); }, ms);
 }
 function banner(html) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = html; document.body.appendChild(b); setTimeout(() => b.remove(), 2300); }
 

@@ -46,6 +46,8 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
 - Real card photos: `img/access/<hero>-<district>.jpg` and `img/move/` are Kris's clean scans of the mini cards (rebuild with
   `python3 tools/build-cards.py <unzipped scans folder>`), `img/event/<event id>.jpg`, `img/dirc/<directive id>.jpg`,
   `img/servant/`, `img/herocard/`, `img/move/` (Servant Movement cards), `img/emblem/`.
+  Event, Directive and Mission cards were upscaled 2x with Real-ESRGAN (`tools/upscale-cards.py`); Hero/Servant cards only got a 2x resize + sharpen.
+- Callouts (`callout()` in ui.js, fed by `io.log`): hero/good/bad/event/gm log lines pop over the board with a picture and the named District glows.
 - Solo Missions: `opts.missions` = set 1–4. `js/missions.js` holds MISSIONS/MISSION_SETS and hooks the engine calls (`msRoundStart`,
   `msMoved`, `msEndMove`, `msInteract` after movement, `msEndTurn`, `msActions`/`msDoAction`, `msRiotBreak`, `msClosing` at Closing Step 4).
   State is `s.ms` (`live`, `done`, `ht` = Hero token per Hero, plus per-Mission fields); `s.riotCards` = Riot tokens (a Riot needs one).
