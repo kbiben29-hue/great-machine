@@ -1,7 +1,7 @@
 // Solo & Co-op Missions (optional). Four sets of three; A and B are in play from the start, C once A and B are done.
 // Each completed Objective gives the Heroes a Riot token, and in a Mission game a Riot needs one (the Riot Stage doesn't).
 // Rules text is our own summary of the Mission cards.
-import { DISTRICTS, DIDS, MINORS, HEROES, SERVANTS, CLASSES, ASSAULT } from './data.js?v=29';
+import { DISTRICTS, DIDS, MINORS, HEROES, SERVANTS, CLASSES, ASSAULT } from './data.js?v=30';
 
 const M3 = ['citadel', 'tower', 'nexus'];
 export const MISSION_SETS = {

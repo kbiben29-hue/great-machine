@@ -149,7 +149,7 @@ h1, h2, h3, .cz { font-family: 'Cinzel', Georgia, serif; letter-spacing: .02em; 
 #dice { position: fixed; inset: 0; pointer-events: none; display: grid; place-items: center; z-index: 60; }
 #dice img { width: 120px; animation: roll .9s ease-out; filter: drop-shadow(0 8px 20px #000); }
 @keyframes roll { 0% { transform: translateY(-80px) rotate(-200deg) scale(.6); opacity: 0; } 60% { transform: translateY(0) rotate(10deg) scale(1.05); opacity: 1; } 100% { transform: none; } }
-.banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 61; background: #000d; border: 2px solid var(--gold); border-radius: 14px; padding: 14px 22px; font-family: 'Cinzel', serif; font-size: 22px; color: var(--gold); pointer-events: none; animation: fade 2.2s forwards; text-align: center; }
+.banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 61; background: #000d; border: 2px solid var(--gold); border-radius: 14px; padding: 14px 22px; font-family: 'Cinzel', serif; font-size: 22px; color: var(--gold); pointer-events: none; animation: fade 4.4s forwards; text-align: center; }
 @keyframes fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 .over { text-align: center; padding: 20px; }
 .over h2 { font-size: 26px; justify-content: center; }
@@ -326,7 +326,7 @@ input, textarea, #app input, #app textarea { -webkit-user-select: text; user-sel
 .callout.out { animation: callout .25s ease-in forwards; }
 @keyframes callin { from { opacity: 0; transform: translateY(-14px) scale(.6); } }
 @keyframes callout { to { opacity: 0; transform: translateY(-10px) scale(.9); } }
-.tileglow { position: fixed; z-index: 65; pointer-events: none; border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 0 28px 6px #ffcf5acc; animation: tglow 1.4s ease-out forwards; }
+.tileglow { position: fixed; z-index: 65; pointer-events: none; border-radius: 6px; box-shadow: 0 0 0 3px var(--gold), 0 0 28px 6px #ffcf5acc; animation: tglow 2.8s ease-out forwards; }
 .tileglow.gm, .tileglow.bad { box-shadow: 0 0 0 3px #e0583e, 0 0 28px 6px #e0583ecc; }
 .tileglow.good { box-shadow: 0 0 0 3px #6ad08a, 0 0 28px 6px #6ad08acc; }
 @keyframes tglow { 0% { opacity: 0; transform: scale(1.08); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }

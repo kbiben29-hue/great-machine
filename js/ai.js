@@ -3,8 +3,8 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { msAccess } from './missions.js?v=29';
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=29';
+import { msAccess } from './missions.js?v=30';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=30';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1

@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=29';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=29';
-import { COACH } from './coach.js?v=29';
-import { RULES } from './rules.js?v=29';
-import { suggest } from './ai.js?v=29';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=29';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=29';
-import { askGemini } from './gemini.js?v=29';
-import { systemPrompt, describeGame, md } from './ask.js?v=29';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=29';
+import { Game, roman, pct } from './engine.js?v=30';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=30';
+import { COACH } from './coach.js?v=30';
+import { RULES } from './rules.js?v=30';
+import { suggest } from './ai.js?v=30';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=30';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=30';
+import { askGemini } from './gemini.js?v=30';
+import { systemPrompt, describeGame, md } from './ask.js?v=30';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=30';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -27,7 +27,7 @@ const portrait = (id, cls) => `<img class="${cls}" src="img/hero/${id}.jpg" alt=
 // Directives: art for the small icons, the real card for sheets. Solo ones have their own cards.
 const dirInfo = (d) => DIRECTIVES[d] || SOLO_DIRECTIVES[d];
 const dirArt = (d) => `img/dir/${SOLO_DIRECTIVES[d]?.img || d}.jpg`;
-const V = '?v=29'; // cache-buster for card pictures (bumped by tools/bump-version.py)
+const V = '?v=30'; // cache-buster for card pictures (bumped by tools/bump-version.py)
 const dirCard = (d) => `img/dirc/${d}.jpg${V}`;
 const evCard = (id) => `img/event/${evInfo(id)?.none ? 'sback' : id}.jpg${V}`;
 // A real card in your hand: the scan fills the card and a short line sits over its foot.
@@ -163,7 +163,7 @@ function revealEvent(s) {
     const img = d.querySelector('img'), a = img.getBoundingClientRect(), b = $('#ev')?.getBoundingClientRect();
     if (b) img.style.transform = `translate(${b.left + 24 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(.08)`;
     d.classList.add('out'); setTimeout(() => d.remove(), 450); };
-  const t = setTimeout(away, 4000);
+  const t = setTimeout(away, 8000);
   d.addEventListener('click', (ev) => { ev.stopPropagation(); away(); });
   document.body.appendChild(d);
 }
@@ -524,14 +524,14 @@ async function askRun(question) {
 function showDie(kind, face) {
   const src = kind === 'escape' ? `img/ui/escape-${face}.png` : `img/ui/die-${face ? 'a' + face : 'shield'}.png`;
   let el = $('#dice'); if (!el) { el = document.createElement('div'); el.id = 'dice'; document.body.appendChild(el); }
-  el.innerHTML = `<img src="${src}" alt="">`; clearTimeout(showDie.t); showDie.t = setTimeout(() => { el.innerHTML = ''; }, 1400);
+  el.innerHTML = `<img src="${src}" alt="">`; clearTimeout(showDie.t); showDie.t = setTimeout(() => { el.innerHTML = ''; }, 2800);
 }
 // A District token flipped face up (Solo mode picks random Districts this way).
 function flipToken(d) {
   let box = $('#flips'); if (!box) { box = document.createElement('div'); box.id = 'flips'; document.body.appendChild(box); }
   const t = document.createElement('div'); t.className = 'flip';
   t.innerHTML = `<img src="img/dtok/${d}.png" alt=""><span>${DISTRICTS[d].name}</span>`;
-  box.appendChild(t); setTimeout(() => t.remove(), 2400);
+  box.appendChild(t); setTimeout(() => t.remove(), 4800);
 }
 // Big moments get a callout over the board: who did what, with their picture, and the District it happened in glows.
 const callQ = [];
@@ -563,11 +563,11 @@ function nextCallout() {
   const ds = Object.entries(DISTRICTS).filter(([, x]) => c.text.includes(x.name)).sort((x, y) => c.text.lastIndexOf(y[1].name) - c.text.lastIndexOf(x[1].name));
   const tile = ds[0] && document.querySelector(`.tile[data-d="${ds[0][0]}"]`);
   if (tile) { const r = tile.getBoundingClientRect(), g = document.createElement('div'); g.className = `tileglow ${c.cls}`;
-    Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(g); setTimeout(() => g.remove(), 1400); }
-  const ms = c.cls === 'gm' ? 1100 : big ? 1900 : 1500;
+    Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(g); setTimeout(() => g.remove(), 2800); }
+  const ms = c.cls === 'gm' ? 2200 : big ? 3800 : 3000;
   setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); callQ.shift(); nextCallout(); }, 250); }, ms);
 }
-function banner(html) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = html; document.body.appendChild(b); setTimeout(() => b.remove(), 2300); }
+function banner(html) { const b = document.createElement('div'); b.className = 'banner'; b.innerHTML = html; document.body.appendChild(b); setTimeout(() => b.remove(), 4600); }
 
 // ───────────── events ─────────────
 // ───────────── long press: show a card big ─────────────
