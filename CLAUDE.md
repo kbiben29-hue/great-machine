@@ -32,7 +32,8 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   The key is `localStorage['gm:geminiKey']`, falling back to Deck Checkup's `deckcheckup.geminiKey` (same github.io origin).
 - `js/coach.js` (coach notes) and `js/rules.js` (rules page) are our own words.
 - Art comes from the official rulebook PDFs via `tools/extract-art.py`. Keep content below the iPhone safe area (`--st`).
-- Every file is loaded with `?v=N`. Run `python3 tools/bump-version.py` before each push.
+- Every file is loaded with `?v=N`, and so are the card pictures in `js/ui.js` (phones cache images by URL, so replaced
+  pictures with the same name otherwise keep showing the old ones). Run `python3 tools/bump-version.py` before each push.
 - `npm test` runs 300 bot games and checks that Citizens (30), Guards (18), Access cards (9 per Hero) and Directives (9) are all accounted for.
   `SMART=1 node test/sim.mjs 300` makes the Heroes follow the tutorial hints, to check how well the hints play.
 - Solo & Co-op mode: `new Game({ mode: 'solo', level })` (`this.solo`). `js/solo.js` holds the S&C data (LEVELS, Movement deck

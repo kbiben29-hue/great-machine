@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=26';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=26';
-import { COACH } from './coach.js?v=26';
-import { RULES } from './rules.js?v=26';
-import { suggest } from './ai.js?v=26';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=26';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=26';
-import { askGemini } from './gemini.js?v=26';
-import { systemPrompt, describeGame, md } from './ask.js?v=26';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=26';
+import { Game, roman, pct } from './engine.js?v=27';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=27';
+import { COACH } from './coach.js?v=27';
+import { RULES } from './rules.js?v=27';
+import { suggest } from './ai.js?v=27';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=27';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=27';
+import { askGemini } from './gemini.js?v=27';
+import { systemPrompt, describeGame, md } from './ask.js?v=27';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=27';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -300,7 +300,7 @@ function optionHTML(o, p) {
     }
     // The real Access card (photographed from the game), with the cost line over its foot.
     const owner = o.hero || p.hero;
-    if (owner) return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${owner}-${d}.jpg" alt="${DISTRICTS[d].name}" draggable="false">
+    if (owner) return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${owner}-${d}.jpg?v=27" alt="${DISTRICTS[d].name}" draggable="false">
       ${line || warn ? `<div class="foot">${line ? `<small>${line}</small>` : ''}${warn ? `<small class="warn">${warn}</small>` : ''}</div>` : ''}</div>`;
     return `<div class="card hcard ${sug}" data-opt="${o.id}">${pic}<b>${DISTRICTS[d].short}</b>
       <small>${line}</small>${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
@@ -322,7 +322,7 @@ function optionHTML(o, p) {
     return `<div class="card cit hcard ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
   if (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) { const d = o.id.slice(2); // a District to pick (not a trip): the District's mini card
     const who = p.hero || game.s.active || game.s.heroes[0].id, sub = o.label.replace(DISTRICTS[d].name, '').replace(/[()]/g, '').trim();
-    return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${who}-${d}.jpg" alt="${DISTRICTS[d].name}" draggable="false">
+    return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${who}-${d}.jpg?v=27" alt="${DISTRICTS[d].name}" draggable="false">
       ${sub ? `<div class="foot"><small>${esc(sub)}</small></div>` : ''}</div>`; }
   if (p.kind === 'action' && !isSmall(o)) return actionCard(o, p, sug);
   if (o.id.startsWith('n:')) return `<button class="coinbtn ${sug}" data-opt="${o.id}"><img src="img/ui/trust1.png" alt=""><b>${o.id.slice(2)}</b>${o.sub ? `<small>${esc(o.sub.replace(' to break it', ''))}</small>` : ''}</button>`;
@@ -390,7 +390,7 @@ function eventSheet() {
       <span class="k">The Master Plan does not advance if…</span>${e.safe}${e.sup ? `<span class="k">This round</span>${e.sup}` : ''}`
     : `<h3>${e.name}</h3><span class="k">This round:</span>${e.now}<span class="k">The Master Plan advances if…</span>${e.plan}`;
   const servants = game.solo ? `<h3>The Servants this round</h3><div class="srow">${ORDER.map(id => { const v = s.servants.find(x => x.id === id), mv = s.mvShown?.[id];
-      return `<div class="sv"><img class="realcard" src="img/servant/${id}.jpg" alt="${SERVANTS[id].name}">${mv ? `<img class="realcard mv" src="img/move/${mv.startsWith('maint') ? 'maint' : mv}.jpg" alt="">` : ''}
+      return `<div class="sv"><img class="realcard" src="img/servant/${id}.jpg" alt="${SERVANTS[id].name}">${mv ? `<img class="realcard mv" src="img/move/${mv.startsWith('maint') ? 'maint' : mv}.jpg?v=27" alt="">` : ''}
         <small><b>${SERVANTS[id].name}</b> · in ${DISTRICTS[v.at].short}<br>${PRIORITY[id].map(a => ACTION_NAME[a]).join(' → ')}<br>Detains: ${DETAIN_TEXT[id]}</small></div>`; }).join('')}</div>
       <p>Servant Movement deck: ${s.mvDeck.length} left. ${s.sgRes} special Guards in reserve. Progress marker at <b>${PROGRESS_STEPS[s.prog]}</b>.</p>` : '';
   const ms = s.ms, mission = ms ? `<h3>Missions · ${MISSION_SETS[ms.set].name} · Riot tokens: ${s.riotCards}</h3><div class="srow">${MISSION_SETS[ms.set].m.map(id => {
