@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=25';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=25';
-import { COACH } from './coach.js?v=25';
-import { RULES } from './rules.js?v=25';
-import { suggest } from './ai.js?v=25';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=25';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=25';
-import { askGemini } from './gemini.js?v=25';
-import { systemPrompt, describeGame, md } from './ask.js?v=25';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=25';
+import { Game, roman, pct } from './engine.js?v=26';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=26';
+import { COACH } from './coach.js?v=26';
+import { RULES } from './rules.js?v=26';
+import { suggest } from './ai.js?v=26';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=26';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=26';
+import { askGemini } from './gemini.js?v=26';
+import { systemPrompt, describeGame, md } from './ask.js?v=26';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=26';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);

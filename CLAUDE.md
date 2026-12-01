@@ -40,7 +40,8 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   `soloGM` (draw a card per Servant, move, first available Action), `soloDetain`, `soloClosing` (Protocol → Breakthrough → Plan).
   No Bonds; `s.prog` is the Progress marker (0 = Zero, steps Riot,5,4,3,2,1). Special Guards: `D.s` of `D.g` are special, `s.sgRes` in reserve.
   Heroes carry an `emblem` for Tracking cards. Identifying reveals at once. `test/solo.mjs` plays every difficulty.
-- Real card photos: `img/access/<hero>-<district>.jpg`, `img/event/<event id>.jpg`, `img/dirc/<directive id>.jpg`,
+- Real card photos: `img/access/<hero>-<district>.jpg` and `img/move/` are Kris's clean scans of the mini cards (rebuild with
+  `python3 tools/build-cards.py <unzipped scans folder>`), `img/event/<event id>.jpg`, `img/dirc/<directive id>.jpg`,
   `img/servant/`, `img/herocard/`, `img/move/` (Servant Movement cards), `img/emblem/`.
 - Solo Missions: `opts.missions` = set 1–4. `js/missions.js` holds MISSIONS/MISSION_SETS and hooks the engine calls (`msRoundStart`,
   `msMoved`, `msEndMove`, `msInteract` after movement, `msEndTurn`, `msActions`/`msDoAction`, `msRiotBreak`, `msClosing` at Closing Step 4).

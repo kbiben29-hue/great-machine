@@ -1,10 +1,10 @@
 // What Gemini is told: our rules summary, every Hero / City Event / Directive, and (if a game is on) the position
 // exactly as the Heroes' side knows it, including Citizens they identified, but never anything the Heroes couldn't see.
-import { DISTRICTS, DIDS, HEROES, EVENTS, DIRECTIVES, CLASSES } from './data.js?v=25';
-import { MISSIONS, MISSION_SETS } from './missions.js?v=25';
-import { SOLO_EVENTS, SOLO_DIRECTIVES, PROGRESS_STEPS } from './solo.js?v=25';
-import { RULES } from './rules.js?v=25';
-import { roman } from './engine.js?v=25';
+import { DISTRICTS, DIDS, HEROES, EVENTS, DIRECTIVES, CLASSES } from './data.js?v=26';
+import { MISSIONS, MISSION_SETS } from './missions.js?v=26';
+import { SOLO_EVENTS, SOLO_DIRECTIVES, PROGRESS_STEPS } from './solo.js?v=26';
+import { RULES } from './rules.js?v=26';
+import { roman } from './engine.js?v=26';
 
 const plain = (html) => html.replace(/<h3>/g, '\n## ').replace(/<li>/g, '\n- ').replace(/<\/p>|<\/h3>|<br>/g, '\n')
   .replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
