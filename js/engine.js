@@ -2,10 +2,10 @@
 // Hero decisions go through `this.ask(prompt)` (answered by the player, or a bot in tests);
 // the Great Machine is played by js/ai.js, which only reads public information.
 import { DISTRICTS, DIDS, MINORS, MAJORS, PRESETS, HEROES, SERVANTS, EVENTS, DIRECTIVES, CLASSES,
-  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=24';
-import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=24';
-import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=24';
-import { msSetup, msRoundStart, msMoved, msEndMove, msEndTurn, msInteract, msActions, msDoAction, msRiotBreak, msLeaderCanJump, msLeaderJump, msGuardBroken, msHasCore, msDroneRoll, msArrested, msCanRiot } from './missions.js?v=24';
+  BONDS_BY_STAGE, ASSAULT, ESCAPE } from './data.js?v=25';
+import { gmPhase, gmDetain, gmBread, gmProvoke, gmRiotArrest, gmClosingPay, gmOpenMind, gmLiberty } from './ai.js?v=25';
+import { LEVELS, SOLO_EVENTS, SOLO_DIRECTIVES, soloSetup, soloGM, soloDetain, soloClosing, breakGuardAt } from './solo.js?v=25';
+import { msSetup, msRoundStart, msMoved, msEndMove, msEndTurn, msInteract, msActions, msDoAction, msRiotBreak, msLeaderCanJump, msLeaderJump, msGuardBroken, msHasCore, msDroneRoll, msArrested, msCanRiot } from './missions.js?v=25';
 
 export function makeRng(seed) {
   let a = seed >>> 0;

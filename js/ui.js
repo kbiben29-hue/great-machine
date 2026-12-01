@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=24';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=24';
-import { COACH } from './coach.js?v=24';
-import { RULES } from './rules.js?v=24';
-import { suggest } from './ai.js?v=24';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=24';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=24';
-import { askGemini } from './gemini.js?v=24';
-import { systemPrompt, describeGame, md } from './ask.js?v=24';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=24';
+import { Game, roman, pct } from './engine.js?v=25';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=25';
+import { COACH } from './coach.js?v=25';
+import { RULES } from './rules.js?v=25';
+import { suggest } from './ai.js?v=25';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=25';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=25';
+import { askGemini } from './gemini.js?v=25';
+import { systemPrompt, describeGame, md } from './ask.js?v=25';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=25';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -309,7 +309,10 @@ function optionHTML(o, p) {
     return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${v}.jpg" alt="" style="width:64px;height:64px;margin:8px auto 0;display:block;border-radius:50%"><b>${esc(o.label)}</b><small>can't detain you</small></div>`; }
   if (o.id.startsWith('i:') && o.cit === undefined) {
     const [, k, a] = o.id.split(':'), h = p.hero && game.hero(p.hero);
-    const art = { ht: h && `img/emblem/${h.emblem}.png`, ord: `img/hero/${a}.jpg`, roll: 'img/ui/die-a3.png', take: h && `img/emblem/${game.hero(a).emblem}.png`, give: h && `img/emblem/${h.emblem}.png`, rise: 'img/mtok/intel.png', bond: 'img/ui/bond1.png' }[k];
+    // only work out the picture for this kind of choice (some need a Hero that other kinds don't have)
+    const emb = (x) => x?.emblem ? `img/emblem/${x.emblem}.png` : 'img/ui/trust1.png';
+    const art = k === 'ht' || k === 'give' ? emb(h) : k === 'take' ? emb(game.hero(a)) : k === 'ord' ? `img/hero/${a}.jpg`
+      : { roll: 'img/ui/die-a3.png', rise: 'img/mtok/intel.png', bond: 'img/ui/bond1.png' }[k] || 'img/ui/trust1.png';
     return `<div class="card act hcard ${sug}" data-opt="${o.id}"><div class="pic art contain"><img src="${art}" alt=""></div><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div>`;
   }
   if (o.dir) return `<div class="card dir hcard ${sug}" data-opt="${o.id}"><img src="${dirArt(o.dir)}" alt=""><b>${dirInfo(o.dir).name}</b><small>${dirInfo(o.dir).text}</small></div>`;
