@@ -296,3 +296,20 @@ input, textarea, #app input, #app textarea { -webkit-user-select: text; user-sel
 .tile .shield.ok { animation: none; filter: drop-shadow(0 0 3px #4f8); }
 @keyframes shieldp { 50% { transform: scale(1.18); } }
 .pc.sv[data-big] { pointer-events: auto; }
+/* Real cards in the hand: landscape cards lie sideways among upright ones, or flat in a hand of their own. */
+.hand .card.acc.land img.real { position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * 1.5625); height: var(--cw); transform: translate(-50%, -50%) rotate(90deg); }
+.hand.wide:has(.card.acc) { height: calc(var(--cw) / 1.35 + 8px); }
+.hand.wide .card.acc { height: calc(var(--cw) / var(--r, 1.6)); }
+.hand.wide .card.acc.land img.real { position: static; width: 100%; height: 100%; transform: none; }
+.hand .card.acc .ccost { top: 3px; right: 3px; }
+/* The City Event card turned over at the start of each round */
+.evreveal { position: fixed; inset: 0; z-index: 900; background: #000c; display: flex; align-items: center; justify-content: center; animation: evfade .25s ease-out; transition: background .4s; }
+.evreveal .evr-in { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--gold); font: 600 15px 'Cinzel', serif; }
+.evreveal .evr-in small:last-child { color: #bbb; font: 12px system-ui, sans-serif; }
+.evreveal img { width: min(62vw, 300px); max-height: calc(100vh - var(--st, 0px) - 110px); object-fit: contain; border-radius: 12px; box-shadow: 0 10px 40px #000;
+  animation: evflip .6s ease-out; transition: transform .42s ease-in, opacity .42s ease-in; }
+.evreveal.out { background: #0000; pointer-events: none; }
+.evreveal.out small { opacity: 0; }
+.evreveal.out img { opacity: .3; }
+@keyframes evflip { from { transform: perspective(800px) rotateY(90deg) scale(.7); } to { transform: none; } }
+@keyframes evfade { from { opacity: 0; } }

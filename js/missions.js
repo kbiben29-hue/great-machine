@@ -1,7 +1,7 @@
 // Solo & Co-op Missions (optional). Four sets of three; A and B are in play from the start, C once A and B are done.
 // Each completed Objective gives the Heroes a Riot token, and in a Mission game a Riot needs one (the Riot Stage doesn't).
 // Rules text is our own summary of the Mission cards.
-import { DISTRICTS, DIDS, MINORS, HEROES, SERVANTS, CLASSES, ASSAULT } from './data.js?v=27';
+import { DISTRICTS, DIDS, MINORS, HEROES, SERVANTS, CLASSES, ASSAULT } from './data.js?v=28';
 
 const M3 = ['citadel', 'tower', 'nexus'];
 export const MISSION_SETS = {
@@ -92,8 +92,9 @@ export function msEndTurn(g, h) {
 }
 export async function msInteract(g, h) {
   const s = g.s, ms = s.ms; if (!ms) return;
-  const d = h.at, o = [], add = (id, label, sub, score = 2, x = {}) => o.push({ id, label, sub, score, ...x });
-  for (const id of ms.live) {
+  let m; // which Mission this Interaction belongs to (the hand shows that Mission card)
+  const d = h.at, o = [], add = (id, label, sub, score = 2, x = {}) => o.push({ id, label, sub, score, ms: m, ...x });
+  for (const id of ms.live) { m = id;
     if (id === 'deact' && MINORS.includes(d) && ms.ht[h.id] !== d) add('i:ht', 'Place your Hero token', `in ${DISTRICTS[d].short}`, s.heroes.some(x => x !== h && ms.ht[x.id] === d) ? 3 : 1.5);
     if (id === 'weak') for (const v of Object.keys(ms.orders)) if (ms.orders[v] === d) add('i:ord:' + v, `Take ${SERVANTS[v].name}'s Order token`, '', 3);
     if (id === 'class') for (const t of g.citsIn(d)) if (t.rev && !Object.values(ms.ht).includes(t.id)) {

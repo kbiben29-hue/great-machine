@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=27';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=27';
-import { COACH } from './coach.js?v=27';
-import { RULES } from './rules.js?v=27';
-import { suggest } from './ai.js?v=27';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=27';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=27';
-import { askGemini } from './gemini.js?v=27';
-import { systemPrompt, describeGame, md } from './ask.js?v=27';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=27';
+import { Game, roman, pct } from './engine.js?v=28';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=28';
+import { COACH } from './coach.js?v=28';
+import { RULES } from './rules.js?v=28';
+import { suggest } from './ai.js?v=28';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=28';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=28';
+import { askGemini } from './gemini.js?v=28';
+import { systemPrompt, describeGame, md } from './ask.js?v=28';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=28';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -27,7 +27,15 @@ const portrait = (id, cls) => `<img class="${cls}" src="img/hero/${id}.jpg" alt=
 // Directives: art for the small icons, the real card for sheets. Solo ones have their own cards.
 const dirInfo = (d) => DIRECTIVES[d] || SOLO_DIRECTIVES[d];
 const dirArt = (d) => `img/dir/${SOLO_DIRECTIVES[d]?.img || d}.jpg`;
-const dirCard = (d) => `img/dirc/${d}.jpg`;
+const V = '?v=28'; // cache-buster for card pictures (bumped by tools/bump-version.py)
+const dirCard = (d) => `img/dirc/${d}.jpg${V}`;
+const evCard = (id) => `img/event/${evInfo(id)?.none ? 'sback' : id}.jpg${V}`;
+// A real card in your hand: the scan fills the card and a short line sits over its foot.
+// Landscape cards (Hero, Servant, Mission) lie sideways in a hand of upright cards, or upright in a hand of their own.
+function realCard(o, sug, src, { foot = '', warn = '', land = 0, cost = '' } = {}) {
+  return `<div class="card acc hcard ${land ? 'land' : ''} ${sug}" data-opt="${o.id}"${land ? ` style="--r:${land}"` : ''}>${cost}<img class="real" src="${src}" alt="" draggable="false">
+    ${foot || warn ? `<div class="foot">${foot ? `<small>${esc(foot)}</small>` : ''}${warn ? `<small class="warn">${esc(warn)}</small>` : ''}</div>` : ''}</div>`;
+}
 const evInfo = (e) => EVENTS[e] || SOLO_EVENTS[e];
 const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -141,6 +149,23 @@ function render() {
   if (!game || !$('#top')) return;
   const s = game.s;
   renderTop(s); renderEvent(s); renderCity(s); renderHeroes(s); renderPanel(s); renderCoach(s); markLook(); placeCoach();
+  revealEvent(s);
+}
+// Each round the new City Event card is turned over big, then shrinks into the gold ribbon.
+function revealEvent(s) {
+  const key = `${s.round}:${s.event}`;
+  if (!s.event || s.winner || ui.evShown === key) return;
+  ui.evShown = key; document.querySelector('.evreveal')?.remove();
+  const e = evInfo(s.event), d = document.createElement('div'); d.className = 'evreveal';
+  d.innerHTML = `<div class="evr-in"><small>Round ${s.round} · City Event</small><img src="${evCard(s.event)}" alt="${esc(e.name)}"><small>Tap to continue</small></div>`;
+  let gone = false;
+  const away = () => { if (gone) return; gone = true; clearTimeout(t);
+    const img = d.querySelector('img'), a = img.getBoundingClientRect(), b = $('#ev')?.getBoundingClientRect();
+    if (b) img.style.transform = `translate(${b.left + 24 - (a.left + a.width / 2)}px, ${b.top + b.height / 2 - (a.top + a.height / 2)}px) scale(.08)`;
+    d.classList.add('out'); setTimeout(() => d.remove(), 450); };
+  const t = setTimeout(away, 4000);
+  d.addEventListener('click', (ev) => { ev.stopPropagation(); away(); });
+  document.body.appendChild(d);
 }
 // The floating coach box over the board (like Holodeck's): guide pages and steps, first-time notes, hint reasons.
 // “hide” shrinks it to a pill in the corner.
@@ -238,7 +263,7 @@ function renderCity(s) {
     const cr = typeof G.c === 'function' ? G.c(DISTRICTS[d].cs) : G.c;
     const cs = D.cits.map((c, i) => c === null ? '' : `<div class="cq" style="${pct(cr[i])}">${citHTML(s.tok[c], T.c.has(c), sugId === 'c:' + c)}</div>`).join('');
     const pcs = s.heroes.filter(h => h.at === d).map(h => portrait(h.id, `pc ${s.active === h.id ? 'act' : ''}`)).join('')
-      + s.servants.filter(v => v.at === d).map(v => portrait(v.id, `pc sv ${(v.card?.t === 'maint' && s.phase !== 'opening') || v.off ? 'maint' : ''}`).replace('<img', `<img data-big="img/servant/${v.id}.jpg"`)).join('');
+      + s.servants.filter(v => v.at === d).map(v => portrait(v.id, `pc sv ${(v.card?.t === 'maint' && s.phase !== 'opening') || v.off ? 'maint' : ''}`).replace('<img', `<img data-big="img/servant/${v.id}.jpg${V}"`)).join('');
     html += `<div class="tile ${k} ${t.v ? 'v' : 'h'} ${(s.gmMarks || []).includes(d) ? 'gmm' : ''} ${hl ? 'hl' : ''} ${sug ? 'sug' : ''} ${T.d.size && !hl ? 'dim' : ''}" data-d="${d}" ${hl ? `data-opt="${cur.p.kind === 'access' ? cur.p.options.find(o => o.d === d).id : 'd:' + d}"` : ''}
       style="left:${(R.x + ox) * U + gap / 2}px;top:${(R.y + oy) * U + gap / 2}px;width:${R.w * U - gap}px;height:${R.h * U - gap}px">
       <div class="face" style="width:${W}px;height:${H}px">${tileImg(d, 'fimg')}
@@ -281,8 +306,15 @@ function actionCard(o, p, sug) {
   const art = ACTION_TILE[o.id] ? `<div class="pic">${tileImg(ACTION_TILE[o.id])}</div>`
     : ACTION_ART[o.id] ? `<div class="pic art ${ACTION_ART[o.id][1]}"><img src="${ACTION_ART[o.id][0]}" alt=""></div>` : '<div class="pic"></div>';
   const cost = o.cost === undefined ? '' : `<span class="ccost">${o.cost || 'free'}${o.cost ? '<img class="coin" src="img/ui/trust1.png" alt="">' : ''}</span>`;
+  const foot = o.label + (left !== null && o.cost ? ` · ${left} left` : '');
+  // Special Actions belong to the Major District you stand in: its Access card. Event Actions: the City Event card.
+  if (o.id.startsWith('sp:') && p.hero && ACTION_TILE[o.id]) return realCard(o, sug, `img/access/${p.hero}-${ACTION_TILE[o.id]}.jpg${V}`, { foot, cost });
+  if (o.id.startsWith('ev:') && game.s.event) return realCard(o, sug, evCard(game.s.event), { foot, cost });
+  if (HEROES[o.id]) return realCard(o, sug, `img/herocard/${o.id}.jpg${V}`, { foot, cost, land: 1.72 });
   return `<div class="card act hcard ${sug}" data-opt="${o.id}">${cost}${art}<b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}${left !== null && o.cost ? ` · ${left} left` : ''}</small>` : ''}</div>`;
 }
+// A yes/no question the City Event asks ("Win over the Judges: …"): the yes answers are the Event card itself.
+const evYes = (o, p) => p.kind === 'yes' && !isSmall(o) && game.s.event && p.text.startsWith(evInfo(game.s.event)?.name + ':');
 function optionHTML(o, p) {
   const sug = ui.showHint && ui.hint && ui.hint.id === o.id ? 'sug' : '';
   if (o.card === 'access') {
@@ -300,29 +332,31 @@ function optionHTML(o, p) {
     }
     // The real Access card (photographed from the game), with the cost line over its foot.
     const owner = o.hero || p.hero;
-    if (owner) return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${owner}-${d}.jpg?v=27" alt="${DISTRICTS[d].name}" draggable="false">
+    if (owner) return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${owner}-${d}.jpg${V}" alt="${DISTRICTS[d].name}" draggable="false">
       ${line || warn ? `<div class="foot">${line ? `<small>${line}</small>` : ''}${warn ? `<small class="warn">${warn}</small>` : ''}</div>` : ''}</div>`;
     return `<div class="card hcard ${sug}" data-opt="${o.id}">${pic}<b>${DISTRICTS[d].short}</b>
       <small>${line}</small>${warn ? `<small class="warn">${warn}</small>` : ''}</div>`;
   }
   if (o.id.startsWith('v:')) { const v = o.id.slice(2);
-    return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${v}.jpg" alt="" style="width:64px;height:64px;margin:8px auto 0;display:block;border-radius:50%"><b>${esc(o.label)}</b><small>can't detain you</small></div>`; }
+    return realCard(o, sug, `img/servant/${v}.jpg${V}`, { foot: `${o.label}: can't detain you`, land: 1.72 }); }
   if (o.id.startsWith('i:') && o.cit === undefined) {
     const [, k, a] = o.id.split(':'), h = p.hero && game.hero(p.hero);
+    if (o.ms) return realCard(o, sug, `img/mission/${o.ms}.jpg${V}`, { foot: o.label + (o.sub ? ` · ${o.sub}` : ''), land: 1.35 });
     // only work out the picture for this kind of choice (some need a Hero that other kinds don't have)
     const emb = (x) => x?.emblem ? `img/emblem/${x.emblem}.png` : 'img/ui/trust1.png';
     const art = k === 'ht' || k === 'give' ? emb(h) : k === 'take' ? emb(game.hero(a)) : k === 'ord' ? `img/hero/${a}.jpg`
       : { roll: 'img/ui/die-a3.png', rise: 'img/mtok/intel.png', bond: 'img/ui/bond1.png' }[k] || 'img/ui/trust1.png';
     return `<div class="card act hcard ${sug}" data-opt="${o.id}"><div class="pic art contain"><img src="${art}" alt=""></div><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</div>`;
   }
-  if (o.dir) return `<div class="card dir hcard ${sug}" data-opt="${o.id}"><img src="${dirArt(o.dir)}" alt=""><b>${dirInfo(o.dir).name}</b><small>${dirInfo(o.dir).text}</small></div>`;
+  if (o.dir) return realCard(o, sug, dirCard(o.dir), { foot: dirInfo(o.dir).name });
   if (o.heroCard) { const h = game.hero(o.heroCard);
-    return `<div class="card hcard ${sug}" data-opt="${o.id}"><img src="img/hero/${o.heroCard}.jpg" alt="" style="width:76px;height:76px;margin:6px auto 0;display:block;border-radius:50%"><b>${HEROES[o.heroCard].role}</b><small>${h.trust}/${HEROES[o.heroCard].max} Trust</small></div>`; }
+    return realCard(o, sug, `img/herocard/${o.heroCard}.jpg${V}`, { foot: `${HEROES[o.heroCard].role} · ${h.trust}/${HEROES[o.heroCard].max} Trust`, land: 1.72 }); }
+  if (evYes(o, p)) return realCard(o, sug, evCard(game.s.event), { foot: o.label });
   if (o.cit !== undefined) { const t = game.s.tok[o.cit];
     return `<div class="card cit hcard ${sug}" data-opt="${o.id}">${t.ident || t.rev ? `<img src="img/cit/${t.k}.png">` : '<img src="img/cit/back.png">'}<b>${t.ident || t.rev ? CLASSES[t.k] : 'Unknown'}</b><small>${esc(o.label.replace('Citizen', '').trim() || DISTRICTS[game.citAt(o.cit)]?.short || '')}</small></div>`; }
   if (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) { const d = o.id.slice(2); // a District to pick (not a trip): the District's mini card
     const who = p.hero || game.s.active || game.s.heroes[0].id, sub = o.label.replace(DISTRICTS[d].name, '').replace(/[()]/g, '').trim();
-    return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${who}-${d}.jpg?v=27" alt="${DISTRICTS[d].name}" draggable="false">
+    return `<div class="card acc hcard ${sug}" data-opt="${o.id}"><img class="real" src="img/access/${who}-${d}.jpg${V}" alt="${DISTRICTS[d].name}" draggable="false">
       ${sub ? `<div class="foot"><small>${esc(sub)}</small></div>` : ''}</div>`; }
   if (p.kind === 'action' && !isSmall(o)) return actionCard(o, p, sug);
   if (o.id.startsWith('n:')) return `<button class="coinbtn ${sug}" data-opt="${o.id}"><img src="img/ui/trust1.png" alt=""><b>${o.id.slice(2)}</b>${o.sub ? `<small>${esc(o.sub.replace(' to break it', ''))}</small>` : ''}</button>`;
@@ -331,9 +365,10 @@ function optionHTML(o, p) {
 }
 // Lay the cards out as a fanned hand. Tap a card to lift it; tap it again to play it.
 function handHTML(items) {
-  const n = items.length, W = Math.max(280, ($('#panel')?.clientWidth || 360) - 20), cw = n > 6 ? 80 : 88;
+  const wide = items.every(i => i.html.includes('class="card acc hcard land'));
+  const n = items.length, W = Math.max(280, ($('#panel')?.clientWidth || 360) - 20), cw = wide ? Math.min(150, W - 20) : n > 6 ? 80 : 88;
   const step = n > 1 ? Math.min(cw + 8, (W - cw) / (n - 1)) : 0, x0 = (W - (step * (n - 1) + cw)) / 2;
-  return `<div class="hand" style="--cw:${cw}px;width:${W}px">${items.map(({ o, html }, i) => {
+  return `<div class="hand ${wide ? 'wide' : ''}" style="--cw:${cw}px;width:${W}px">${items.map(({ o, html }, i) => {
     const off = i - (n - 1) / 2, up = ui.raised === o.id;
     const tf = up ? 'translateY(-20px) scale(1.05)' : `rotate(${(off * (step < cw ? 2 : 1)).toFixed(1)}deg) translateY(${(off * off * (step < cw ? 1 : .4)).toFixed(1)}px)`;
     return html.replace('class="card', `style="left:${(x0 + i * step).toFixed(1)}px;transform:${tf};z-index:${up ? 99 : i + 1}" class="card ${up ? 'up' : ''}`);
@@ -350,7 +385,7 @@ function renderPanel(s) {
       <button class="btn" data-a="setup">${ui.guide ? 'New game' : 'Play again'}</button><button class="btn alt" data-a="undo">↶ Undo last move</button><button class="btn alt" data-a="log">Read the log</button></div>`;
   } else if (cur) {
     const p = cur.p;
-    const isCard = (o) => !isSmall(o) && (/^(i|v):/.test(o.id) || o.card || o.dir || o.heroCard || o.cit !== undefined || (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) || p.kind === 'action');
+    const isCard = (o) => !isSmall(o) && (/^(i|v):/.test(o.id) || o.card || o.dir || o.heroCard || o.cit !== undefined || (o.id.startsWith('d:') && DISTRICTS[o.id.slice(2)]) || p.kind === 'action' || evYes(o, p));
     const cards = p.options.filter(isCard), coins = p.options.filter(o => o.id.startsWith('n:')), place = p.options.filter(o => o.place);
     const rest = p.options.filter(o => !cards.includes(o) && !coins.includes(o) && !place.includes(o));
     html += `${ui.save.answers.length ? '<button class="undo" data-a="undo">↶ Undo</button>' : ''}<button class="undo" data-a="ask">💬 Ask</button><div class="prompt">${p.hero ? `<img src="img/hero/${p.hero}.jpg" style="width:24px;height:24px;border-radius:50%;vertical-align:-6px;margin-right:6px">` : ''}${esc(p.text)}</div>`;
@@ -383,19 +418,19 @@ function districtSheet(d) {
 }
 function eventSheet() {
   const s = game.s, e = evInfo(s.event);
-  const card = `<img class="realcard ev" src="img/event/${e.none ? 'sback' : s.event}.jpg" alt="${esc(e.name)}">`;
+  const card = `<img class="realcard ev" src="${evCard(s.event)}" alt="${esc(e.name)}">`;
   const text = game.solo
     ? `<h3>${e.name}</h3>${e.countdown ? '' : `<span class="k">🛡 Security Protocol</span>${Array.isArray(e.prot) ? `Stopped if a Hero ends the round in ${e.prot.map(d => DISTRICTS[d].name).join(' or ')}.` : 'Stopped if the Heroes discard 2 Trust together at round\'s end.'} Otherwise a special Guard joins the City.
       <span class="k">Breakthrough (only if the Protocol was stopped)</span>${e.bt}`}
       <span class="k">The Master Plan does not advance if…</span>${e.safe}${e.sup ? `<span class="k">This round</span>${e.sup}` : ''}`
     : `<h3>${e.name}</h3><span class="k">This round:</span>${e.now}<span class="k">The Master Plan advances if…</span>${e.plan}`;
   const servants = game.solo ? `<h3>The Servants this round</h3><div class="srow">${ORDER.map(id => { const v = s.servants.find(x => x.id === id), mv = s.mvShown?.[id];
-      return `<div class="sv"><img class="realcard" src="img/servant/${id}.jpg" alt="${SERVANTS[id].name}">${mv ? `<img class="realcard mv" src="img/move/${mv.startsWith('maint') ? 'maint' : mv}.jpg?v=27" alt="">` : ''}
+      return `<div class="sv"><img class="realcard" src="img/servant/${id}.jpg${V}" alt="${SERVANTS[id].name}">${mv ? `<img class="realcard mv" src="img/move/${mv.startsWith('maint') ? 'maint' : mv}.jpg${V}" alt="">` : ''}
         <small><b>${SERVANTS[id].name}</b> · in ${DISTRICTS[v.at].short}<br>${PRIORITY[id].map(a => ACTION_NAME[a]).join(' → ')}<br>Detains: ${DETAIN_TEXT[id]}</small></div>`; }).join('')}</div>
       <p>Servant Movement deck: ${s.mvDeck.length} left. ${s.sgRes} special Guards in reserve. Progress marker at <b>${PROGRESS_STEPS[s.prog]}</b>.</p>` : '';
   const ms = s.ms, mission = ms ? `<h3>Missions · ${MISSION_SETS[ms.set].name} · Riot tokens: ${s.riotCards}</h3><div class="srow">${MISSION_SETS[ms.set].m.map(id => {
       const st = ms.done.includes(id) ? '✅ Complete' : ms.live.includes(id) ? '▶ In play' : '⏳ After the first two';
-      return `<div class="sv"><img class="realcard mcard" src="img/mission/${id}.jpg" alt="${MISSIONS[id].name}"><small><b>${MISSIONS[id].name}</b> · ${st}<br><b>Objective:</b> ${MISSIONS[id].obj}<br>${MISSIONS[id].how}<br><b>Reward:</b> ${MISSIONS[id].adv}</small></div>`; }).join('')}</div>` : '';
+      return `<div class="sv"><img class="realcard mcard" src="img/mission/${id}.jpg${V}" alt="${MISSIONS[id].name}"><small><b>${MISSIONS[id].name}</b> · ${st}<br><b>Objective:</b> ${MISSIONS[id].obj}<br>${MISSIONS[id].how}<br><b>Reward:</b> ${MISSIONS[id].adv}</small></div>`; }).join('')}</div>` : '';
   openSheet('City Event', `<div class="evwrap">${card}<div class="evcard">${text}</div></div>${mission}${servants}
     <h3>Published Directives (${s.dirPub.length}/3)</h3>
     <div class="cards">${s.dirPub.map(d => `<div class="dcard"><img class="realcard" src="${dirCard(d)}" alt="${dirInfo(d).name}"><small>${dirInfo(d).text}</small></div>`).join('') || '<i>None yet.</i>'}</div>
@@ -411,7 +446,7 @@ function progressSheet() {
 }
 function heroSheet(id) {
   const h = game.hero(id), H = HEROES[id];
-  openSheet(`${H.name} · ${H.role}`, `<p><img class="realcard hcardimg" src="img/herocard/${id}.jpg" alt="">${H.ability}</p>
+  openSheet(`${H.name} · ${H.role}`, `<p><img class="realcard hcardimg" src="img/herocard/${id}.jpg${V}" alt="">${H.ability}</p>
     ${h.emblem ? `<p><img class="emb big" src="img/emblem/${h.emblem}.png" alt=""> Tracking cards with the ${EMBLEM_NAMES[h.emblem]} send a Servant to wherever the ${H.role} is.</p>` : ''}
     <p>Initiative ${H.init} · Trust <b>${h.trust}</b>/${H.max} · in ${DISTRICTS[h.at].name}</p><div style="clear:both"></div>
     <h3>Access cards in hand (${h.hand.length})</h3><p>${h.hand.map(d => DISTRICTS[d].short).join(', ')}</p>
@@ -505,11 +540,11 @@ function banner(html) { const b = document.createElement('div'); b.className = '
 // What picture to blow up: an explicit data-big, else the best picture inside the pressed thing.
 function bigSrc(el) {
   if (el.dataset.big) return el.dataset.big;
-  if (el.id === 'ev' && game?.s.event) { const e = evInfo(game.s.event); return `img/event/${e?.none ? 'sback' : game.s.event}.jpg`; }
+  if (el.id === 'ev' && game?.s.event) return evCard(game.s.event);
   const hid = el.dataset.hero; if (hid) return `img/herocard/${hid}.jpg`;
   const o = el.dataset.opt;
   if (o?.startsWith('dir:')) return dirCard(o.slice(4));
-  if (o?.startsWith('h:')) return `img/herocard/${o.slice(2)}.jpg`;
+  if (o?.startsWith('h:')) return `img/herocard/${o.slice(2)}.jpg${V}`;
   const img = el.matches('img') ? el : el.querySelector('img.real, img.realcard, .pic img, img');
   return img?.getAttribute('src') || null;
 }
