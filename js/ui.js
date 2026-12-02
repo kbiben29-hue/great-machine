@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=30';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=30';
-import { COACH } from './coach.js?v=30';
-import { RULES } from './rules.js?v=30';
-import { suggest } from './ai.js?v=30';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=30';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=30';
-import { askGemini } from './gemini.js?v=30';
-import { systemPrompt, describeGame, md } from './ask.js?v=30';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=30';
+import { Game, roman, pct } from './engine.js?v=31';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=31';
+import { COACH } from './coach.js?v=31';
+import { RULES } from './rules.js?v=31';
+import { suggest } from './ai.js?v=31';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=31';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=31';
+import { askGemini } from './gemini.js?v=31';
+import { systemPrompt, describeGame, md } from './ask.js?v=31';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=31';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -27,7 +27,7 @@ const portrait = (id, cls) => `<img class="${cls}" src="img/hero/${id}.jpg" alt=
 // Directives: art for the small icons, the real card for sheets. Solo ones have their own cards.
 const dirInfo = (d) => DIRECTIVES[d] || SOLO_DIRECTIVES[d];
 const dirArt = (d) => `img/dir/${SOLO_DIRECTIVES[d]?.img || d}.jpg`;
-const V = '?v=30'; // cache-buster for card pictures (bumped by tools/bump-version.py)
+const V = '?v=31'; // cache-buster for card pictures (bumped by tools/bump-version.py)
 const dirCard = (d) => `img/dirc/${d}.jpg${V}`;
 const evCard = (id) => `img/event/${evInfo(id)?.none ? 'sback' : id}.jpg${V}`;
 // A real card in your hand: the scan fills the card and a short line sits over its foot.
