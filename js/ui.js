@@ -1,13 +1,13 @@
-import { Game, roman, pct } from './engine.js?v=31';
-import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=31';
-import { COACH } from './coach.js?v=31';
-import { RULES } from './rules.js?v=31';
-import { suggest } from './ai.js?v=31';
-import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=31';
-import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=31';
-import { askGemini } from './gemini.js?v=31';
-import { systemPrompt, describeGame, md } from './ask.js?v=31';
-import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=31';
+import { Game, roman, pct } from './engine.js?v=32';
+import { DISTRICTS, DIDS, HEROES, HIDS, EVENTS, DIRECTIVES, CLASSES, SERVANTS, TILE_GEOM } from './data.js?v=32';
+import { COACH } from './coach.js?v=32';
+import { RULES } from './rules.js?v=32';
+import { suggest } from './ai.js?v=32';
+import { MISSIONS, MISSION_SETS, msTokens } from './missions.js?v=32';
+import { LEVELS, SOLO_DIRECTIVES, SOLO_EVENTS, PROGRESS_STEPS, ORDER, MOVE_TEXT, DETAIN_TEXT, PRIORITY, ACTION_NAME, EMBLEM_NAMES } from './solo.js?v=32';
+import { askGemini } from './gemini.js?v=32';
+import { systemPrompt, describeGame, md } from './ask.js?v=32';
+import { FIRST_GAME, INTRO, STEPS, OUTRO } from './guide.js?v=32';
 const GUIDE_STEPS = Math.max(...Object.keys(STEPS).map(Number)) + 1;
 
 const $ = (s) => document.querySelector(s);
@@ -18,7 +18,7 @@ if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) document.d
 
 let game = null, cur = null, replay = [];
 const ui = { zoom: store.get('gm:zoom', 1), tutorial: true, note: null, seen: new Set(), save: null, hint: null, showHint: false,
-  guide: false, step: -1, pages: [], coachMin: false };
+  guide: false, step: -1, pages: [], coachMin: false, coachPos: null, coachKey: '' };
 // The Guards are yellow wooden figures in the box.
 const GUARD = '<svg viewBox="0 0 20 24"><path d="M10 1.5a3.6 3.6 0 0 1 3.6 3.6c0 1.2-.5 2.1-1.3 2.8l4.6 2.2c.9.4 1.4 1.3 1.1 2.2l-.5 1.4c-.3.8-1.2 1.2-2 .9l-1.4-.5.9 7.6c.1.8-.5 1.6-1.4 1.6H6.4c-.9 0-1.5-.8-1.4-1.6l.9-7.6-1.4.5c-.8.3-1.7-.1-2-.9l-.5-1.4c-.3-.9.2-1.8 1.1-2.2l4.6-2.2A3.6 3.6 0 0 1 10 1.5z" fill="#e8b830" stroke="#7a5a10" stroke-width="1"/></svg>';
 // Pictures are always plain <img> elements: an iPhone showed CSS background pictures as blank.
@@ -27,7 +27,7 @@ const portrait = (id, cls) => `<img class="${cls}" src="img/hero/${id}.jpg" alt=
 // Directives: art for the small icons, the real card for sheets. Solo ones have their own cards.
 const dirInfo = (d) => DIRECTIVES[d] || SOLO_DIRECTIVES[d];
 const dirArt = (d) => `img/dir/${SOLO_DIRECTIVES[d]?.img || d}.jpg`;
-const V = '?v=31'; // cache-buster for card pictures (bumped by tools/bump-version.py)
+const V = '?v=32'; // cache-buster for card pictures (bumped by tools/bump-version.py)
 const dirCard = (d) => `img/dirc/${d}.jpg${V}`;
 const evCard = (id) => `img/event/${evInfo(id)?.none ? 'sback' : id}.jpg${V}`;
 // A real card in your hand: the scan fills the card and a short line sits over its foot.
@@ -179,9 +179,11 @@ function renderCoach(s) {
   } else if (ui.note) { const c = COACH[ui.note]; title = c.title; body = c.text; btns = '<button class="btn small" data-a="gotit">Got it</button>'; }
   else if (cur && ui.showHint && ui.hint?.why) { title = 'Hint'; body = ui.hint.why; btns = '<button class="btn small" data-a="doit">Do it for me</button>'; }
   if (!body) { box.className = ''; set(box, ''); return; }
+  if (ui.coachKey !== title + body) { ui.coachKey = title + body; ui.coachPos = null; } // new text: back to automatic placing
   if (ui.coachMin) { box.className = 'pill'; set(box, `<button class="cpill" data-a="cshow">${ui.guide ? 'Guide' : 'Coach'} ▸</button>`); return; }
-  box.className = 'open' + (box.classList.contains('top') ? ' top' : '');
-  set(box, `<div class="cbox"><div class="chead"><b>${esc(title)}</b><button class="x" data-a="chide">hide</button></div><div class="ctext">${esc(body)}</div><div class="cbtns">${btns}</div></div>`);
+  const top = ui.coachPos ? ui.coachPos === 'top' : box.classList.contains('top');
+  box.className = 'open' + (top ? ' top' : '');
+  set(box, `<div class="cbox"><div class="chead"><b>${esc(title)}</b><span class="cctl"><button class="x mv" data-a="cmove" title="${top ? 'Move this box down' : 'Move this box up'}">${top ? '▼ down' : '▲ up'}</button><button class="x" data-a="chide">hide</button></span></div><div class="ctext">${esc(body)}</div><div class="cbtns">${btns}</div></div>`);
 }
 const LOOKS = { plan: '#top .plan', disc: '#top .disc', riots: '[data-a=riotinfo]', bonds: '[data-a=bondinfo]', ev: '#ev', heroes: '#heroes', city: '#city' };
 function markLook() {
@@ -191,23 +193,27 @@ function markLook() {
   el?.classList.add('look');
 }
 function placeCoach() { // keep the box off whatever it's pointing at
-  const box = $('#coach'); if (!box.classList.contains('open')) return;
+  const box = $('#coach'); if (!box.classList.contains('open') || ui.coachPos) return; // you moved it yourself: leave it there
   const tgt = [...document.querySelectorAll('#city .sug, #city .look, #city.look')].map(e => e.getBoundingClientRect());
   const b = $('#bwrap').getBoundingClientRect(), h = box.getBoundingClientRect().height;
   const covers = (top) => tgt.some(r => top ? r.top < b.top + h + 8 : r.bottom > b.bottom - h - 8);
   const top = box.classList.contains('top');
   if (!top && covers(false) && !covers(true)) box.classList.add('top');
   else if (top && covers(true) && !covers(false)) box.classList.remove('top');
+  const mv = box.querySelector('.mv'), nowTop = box.classList.contains('top');
+  if (mv) { mv.textContent = nowTop ? '▼ down' : '▲ up'; mv.title = nowTop ? 'Move this box down' : 'Move this box up'; }
 }
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 function renderTop(s) {
   const st = game.stage();
   let bar = ''; for (let i = 0; i < 19; i++) bar += `<i class="${i < 18 ? (i % 3 === 0 && i ? 'sep ' : '') : 'riot '}${i < s.disc ? 'on' : i === s.disc ? 'ptr' : ''}"></i>`;
+  // Under each group of 3 slots: its Stage number and the Citizen class that wakes up there (R = Riot Stage: everyone).
+  let marks = ''; for (let k = 0; k <= 6; k++) marks += `<span class="${k === st ? 'now' : k < st ? 'past' : ''} ${k === 6 ? 'r' : ''}" style="grid-column:${k === 6 ? 19 : `${k * 3 + 1} / span 3`}">${k === 6 ? 'R' : k}${k >= 1 && k <= 5 ? `<img src="img/cit/${k}.png" alt="">` : ''}</span>`;
   set($('#top'), `
     <div class="stat" data-a="log"><b>${s.round || '–'}</b><small>Round</small></div>
     <div class="stat plan" data-a="planinfo"><b>${roman(s.plan)}</b><small>Plan/XII</small></div>
-    <div class="disc" data-a="discinfo"><div class="bar">${bar}</div>
-      <div class="lbl"><span>Discontent · ${st === 6 ? 'Riot Stage' : 'Stage ' + st}</span><span>active ≤ ${st === 6 ? 5 : st}</span></div></div>
+    <div class="disc" data-a="discinfo"><div class="bar">${bar}</div><div class="marks">${marks}</div>
+      <div class="lbl"><span>Discontent ${s.disc}/18</span><span>${st === 6 ? 'Riot Stage!' : `+${3 - s.disc % 3} → ${st === 5 ? 'Riot Stage' : 'Stage ' + (st + 1)}`}</span></div></div>
     <div class="stat" data-a="riotinfo"><b>${game.riotCount()}/3</b><small>Riots${s.ms ? ` · <img class="coin" src="img/ui/riot.png" alt="">${s.riotCards}` : ''}</small></div>
     ${game.solo ? `<div class="stat" data-a="proginfo"><b>${PROGRESS_STEPS[s.prog]}</b><small>Progress</small></div>`
       : `<div class="stat" data-a="bondinfo"><b><img class="coin" src="img/ui/bond1.png" alt="">${s.bonds}</b><small>Bonds</small></div>`}
@@ -264,6 +270,7 @@ function renderCity(s) {
     const cs = D.cits.map((c, i) => c === null ? '' : `<div class="cq" style="${pct(cr[i])}">${citHTML(s.tok[c], T.c.has(c), sugId === 'c:' + c)}</div>`).join('');
     const pcs = s.heroes.filter(h => h.at === d).map(h => portrait(h.id, `pc ${s.active === h.id ? 'act' : ''}`)).join('')
       + s.servants.filter(v => v.at === d).map(v => portrait(v.id, `pc sv ${(v.card?.t === 'maint' && s.phase !== 'opening') || v.off ? 'maint' : ''}`).replace('<img', `<img data-big="img/servant/${v.id}.jpg${V}"`)).join('');
+    const tal = tally(s, d);
     html += `<div class="tile ${k} ${t.v ? 'v' : 'h'} ${(s.gmMarks || []).includes(d) ? 'gmm' : ''} ${hl ? 'hl' : ''} ${sug ? 'sug' : ''} ${T.d.size && !hl ? 'dim' : ''}" data-d="${d}" ${hl ? `data-opt="${cur.p.kind === 'access' ? cur.p.options.find(o => o.d === d).id : 'd:' + d}"` : ''}
       style="left:${(R.x + ox) * U + gap / 2}px;top:${(R.y + oy) * U + gap / 2}px;width:${R.w * U - gap}px;height:${R.h * U - gap}px">
       <div class="face" style="width:${W}px;height:${H}px">${tileImg(d, 'fimg')}
@@ -271,11 +278,22 @@ function renderCity(s) {
         ${game.solo && Array.isArray(evInfo(s.event)?.prot) && evInfo(s.event).prot.includes(d) ? `<span class="shield ${s.heroes.some(h => (s.phase === 'heroes' || s.phase === 'closing' ? h.at : h.choice || h.at) === d) ? 'ok' : ''}" title="Security Protocol: end the round with a Hero here">🛡</span>` : ''}
         ${s.ms ? `<div class="mtoks">${msTokens(game, d).map(x => `<span title="${esc(x.title)}"><img src="${x.img}" alt="">${x.n ? `<b>${x.n}</b>` : ''}</span>`).join('')}</div>` : ''}
         ${s.raids.includes(d) ? '<img class="badge raid" src="img/ui/raid.png" alt="Raid">' : ''}${s.riotTok.includes(d) ? '<img class="badge riot" src="img/ui/riot.png" alt="Riot">' : ''}
-      </div></div>`;
+      </div>${tal}</div>`;
   }
   for (const o of T.place) { const p = o.place, w2 = p.v ? 1 : 2, h2 = p.v ? 2 : 1;
     html += `<div class="ghost" data-opt="${o.id}" style="left:${(p.x + ox) * U + 2}px;top:${(p.y + oy) * U + 2}px;width:${w2 * U - 4}px;height:${h2 * U - 4}px"></div>`; }
   set(city, html);
+}
+// The Riot sum for a District, from what the Heroes know: active Citizens (✊) and face-down ones (?) against
+// working Guards plus known Traitors (🛡). Green when the known active Citizens already win.
+function tally(s, d) {
+  if (s.riotTok.includes(d)) return '<div class="tally done" title="Riot done here">✓ Riot</div>';
+  const D = s.D[d]; let act = 0, unk = 0, tr = 0;
+  for (const c of D.cits) { if (c === null) continue; const t = s.tok[c];
+    if (!t.rev && !t.ident) unk++; else if (t.k === 'T') tr++; else if (game.isActive(t)) act++; }
+  if (!act && !unk && !D.g && !tr) return '';
+  const def = D.g + tr, cls = act > def ? 'win' : act + unk > def ? 'maybe' : '';
+  return `<div class="tally ${cls}" title="Riot check: ${act} active Citizens${unk ? `, ${unk} face-down` : ''} vs ${D.g} Guards${tr ? ` + ${tr} Traitors` : ''}">✊${act}${unk ? `<i>+${unk}?</i>` : ''}<span>vs</span>🛡${def}</div>`;
 }
 function goingTo(s, h) { // show “→ destination” only until the Hero has actually moved
   if (!h.choice || h.choice === h.at || !['access', 'gm', 'heroes'].includes(s.phase)) return false;
@@ -626,6 +644,7 @@ document.addEventListener('click', (e) => {
     case 'first': return start({ ...FIRST_GAME });
     case 'next': ui.pages.shift(); return render();
     case 'chide': ui.coachMin = true; return render();
+    case 'cmove': ui.coachPos = $('#coach').classList.contains('top') ? 'bottom' : 'top'; $('#coach')._h = null; return render();
     case 'cshow': ui.coachMin = false; return render();
     case 'leaveguide': ui.guide = false; ui.save.opts.guided = false; store.set('gm:save', ui.save); ui.pages = []; ui.tutorial = true;
       if (cur) { ui.hint = suggest(game, cur.p); ui.showHint = false; } closeSheet(); return render();
@@ -641,8 +660,10 @@ document.addEventListener('click', (e) => {
     case 'setupsolo': pick.mode = 'solo'; game = null; cur = null; closeSheet(); return setup();
     case 'discinfo': return openSheet('Discontent', `<p>Discontent is at slot ${game.s.disc} of 18 — <b>${game.stage() === 6 ? 'the Riot Stage' : 'Stage ' + game.stage()}</b>.</p>
       <p>Active Citizens (they join Riots): ${[1, 2, 3, 4, 5].filter(k => game.stage() >= k).map(k => CLASSES[k] + ' (' + k + ')').join(', ') || 'none yet — raise Discontent!'}.</p>
-      <p>Each Stage is 3 slots. Reaching the red circle at the end counts as one successful Riot and makes every Citizen except Traitors active.</p>`);
-    case 'riotinfo': return openSheet('Riots', `<p>You need <b>3</b>: ${game.s.riotTok.map(d => DISTRICTS[d].name).join(', ') || 'no Riot yet'}${game.riotStage() ? ' + the Riot Stage' : ''}.</p><p>A Riot succeeds when the active Citizens outnumber the working Guards plus Traitors in that District.</p>`);
+      <p>Each Stage is 3 slots. Reaching the red circle at the end counts as one successful Riot and makes every Citizen except Traitors active.</p>
+      <p>On the Discontent track, the numbers under the bar are the Stages: at Stage 1 the Artists (1) wake up, at Stage 2 the Scientists (2), and so on up to the Nobles (5). <b>R</b> is the Riot Stage: every Citizen except Traitors is active.</p>`);
+    case 'riotinfo': return openSheet('Riots', `<p>You need <b>3</b>: ${game.s.riotTok.map(d => DISTRICTS[d].name).join(', ') || 'no Riot yet'}${game.riotStage() ? ' + the Riot Stage' : ''}.</p><p>A Riot succeeds when the active Citizens outnumber the working Guards plus Traitors in that District.</p>
+      <p>Each District shows its Riot check in the corner: <b>✊</b> = Citizens you know are active, <b>+N?</b> = face-down Citizens (could be anything), <b>🛡</b> = working Guards plus known Traitors. The badge turns <b style="color:var(--green)">green</b> when the active Citizens you know of already win, and gold when the face-down ones could tip it.</p>`);
     case 'tut': ui.tutorial = !ui.tutorial; if (cur) ui.hint = ui.tutorial ? suggest(game, cur.p) : null; closeSheet(); return render();
     case 'replaynotes': ui.seen = new Set(); ui.tutorial = true; closeSheet(); return render();
     case 'quit': closeSheet(); game = null; cur = null; return title();

@@ -330,3 +330,17 @@ input, textarea, #app input, #app textarea { -webkit-user-select: text; user-sel
 .tileglow.gm, .tileglow.bad { box-shadow: 0 0 0 3px #e0583e, 0 0 28px 6px #e0583ecc; }
 .tileglow.good { box-shadow: 0 0 0 3px #6ad08a, 0 0 28px 6px #6ad08acc; }
 @keyframes tglow { 0% { opacity: 0; transform: scale(1.08); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── coach move button, Discontent stage markers, Riot tally on Districts ── */
+.cctl { display: flex; gap: 6px; flex: none; }
+.disc .marks { display: grid; grid-template-columns: repeat(19, 1fr); gap: 1px; margin-top: 1px; }
+.disc .marks span { font-size: 11px; line-height: 13px; color: #6d7a7e; text-align: center; border-top: 1px solid #3a4549; display: flex; justify-content: center; align-items: center; gap: 2px; white-space: nowrap; overflow: hidden; }
+.disc .marks span img { width: 12px; height: 12px; border-radius: 2px; opacity: .55; }
+.disc .marks span.past { color: #c88a55; } .disc .marks span.past img { opacity: .9; }
+.disc .marks span.now { color: #fff1c2; font-weight: 700; border-top-color: #ffd36b; } .disc .marks span.now img { opacity: 1; box-shadow: 0 0 4px #ffd36b; }
+.disc .marks span.r { color: #d06050; border-top: 0; }
+.tally { position: absolute; left: 2px; bottom: 2px; z-index: 6; pointer-events: none; background: #0d1214e0; border: 1px solid #3a4549; border-radius: 6px;
+  font-size: 10.5px; line-height: 1; padding: 2px 4px; color: #d8dfe0; white-space: nowrap; display: flex; align-items: center; gap: 2px; }
+.tally i { font-style: normal; color: #8a9699; } .tally span { color: #6d7a7e; font-size: 9px; margin: 0 1px; }
+.tally.maybe { border-color: #c8a040; } .tally.win { border-color: var(--green); background: #10301ce8; }
+.tally.done { border-color: var(--red); color: #ff9b85; }
