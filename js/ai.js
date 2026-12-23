@@ -3,8 +3,9 @@
 //    the board, revealed Citizens, which Citizens are identified (the green dot, not who they are), Trust,
 //    and the Access cards it has seen being forfeited. Never a Hero's chosen card or a hidden Citizen.
 // 2. heroBot / suggest: a simple Revolutionary used by the tests and by the tutorial's "Suggest" button.
-import { msAccess } from './missions.js?v=32';
-import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=32';
+import { msAccess } from './missions.js?v=33';
+import { soloSuggest } from './solohint.js?v=33';
+import { DISTRICTS, DIDS, MINORS, MAJORS, HEROES, DIRECTIVES } from './data.js?v=33';
 
 let BOND = 0.32;        // how much one Bond is worth (a Master Plan step is worth 3); cheaper when Bonds pile up
 const STEP = 3;         // value of advancing the Master Plan by 1
@@ -276,6 +277,7 @@ function soloAccess(g, h, d) {
 }
 export function suggest(g, p) {
   const k = p.kind;
+  if (g.solo) { const r = soloSuggest(g, p); if (r && p.options.some(o => o.id === r.id)) return r; }
   if (k === 'access') {
     const h = g.hero(p.hero), sc = accessScores(g, h);
     const best = p.options.filter(o => o.d && sc[o.d]).sort((a, b) => sc[b.d].v - sc[a.d].v)[0];

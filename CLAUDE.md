@@ -53,3 +53,7 @@ It's plain HTML with ES modules: no build step and no dependencies. It's a sibli
   `msMoved`, `msEndMove`, `msInteract` after movement, `msEndTurn`, `msActions`/`msDoAction`, `msRiotBreak`, `msClosing` at Closing Step 4).
   State is `s.ms` (`live`, `done`, `ht` = Hero token per Hero, plus per-Mission fields); `s.riotCards` = Riot tokens (a Riot needs one).
   Interaction option ids start with `i:`. Token pictures are in `img/mtok/`, Mission cards in `img/mission/`.
+- `TODO.md` is the to-do list: "do the next one" means its first open item. Cross it off when done.
+- `js/solohint.js` gives the Solo hints (`suggest()` in ai.js hands over when `g.solo`). `planAccess` scores every combination of the
+  three destinations (Servant odds from the cards left in the Movement deck, Security Protocol, Breakthrough, Master Plan, Riots);
+  `scoreActions` ranks Actions; weights are in `K`. `test/hints.mjs` fails if the hints stop winning or react to hidden information.

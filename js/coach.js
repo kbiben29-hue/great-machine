@@ -28,7 +28,7 @@ export const COACH = {
     text: 'Too few active Citizens. The Master Plan advances and the Machine may arrest the active ones. Next time, identify first, raise Discontent, or move Traitors out.' },
   // Solo & Co-op mode
   solo_welcome: { title: 'Solo mode',
-    text: 'The Great Machine is run by its Solo deck this time. Each round every Servant draws a Movement card, moves where it says and takes the first Action it can from its own list. It has no Bonds. Instead a Progress marker creeps round the Discontent track and advances the Master Plan when it catches up with Discontent. You still win with 3 successful Riots.' },
+    text: 'The Great Machine is run by its Solo deck this time. Each round every Servant draws a Movement card, moves where it says and takes the first Action it can from its own list. It has no Bonds. Instead a Progress marker creeps round the Discontent track and advances the Master Plan when it catches up with Discontent. The higher Discontent is, the sooner that happens, so don\'t race it to the end: win a Riot or two on the way, and use the end of the track as your last one.' },
   solo_opening: { title: 'Read the City Event',
     text: 'Solo City Events have three parts. 🛡 Security Protocol: have a Hero end the round in the District shown (or pay 2 Trust) or a special Guard joins the City. Breakthrough: a bonus you get only if you stopped the Protocol. And the bottom line: what stops the Master Plan advancing this round.' },
   solo_access: { title: 'Access Phase: cards face up',

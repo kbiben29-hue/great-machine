@@ -33,8 +33,10 @@ You lead three Heroes against the Great Machine, which the computer plays using 
 - Tap any District for its details, a Hero for their cards, and the event ribbon for the City Event and Directives.
   ☰ opens the Rules and the full Log. Games save after every choice, so you can resume later.
 
-Not in yet: the Solo & Cooperative Mode (the automated Servant deck and its 17 City Events), because the rulebook
-explains how it works but doesn't print the card texts. Only Normal Preset 1 is included so far.
+- **Solo & Co-op mode** with the Servant Movement deck, its City Events and Directives, six difficulty levels and the
+  four Mission sets. The hints plan all three Heroes' moves together and tell you the odds of meeting a Servant.
+
+What's planned next is in [TODO.md](TODO.md). Only Normal Preset 1 is included so far.
 
 ## Pictures and rules
 
@@ -49,7 +51,7 @@ All the pictures come from those PDFs. Art © CrowD Games.
 - Pieces sit on the printed squares: yellow Guards in the Guard squares, Citizen tokens in the Citizen squares. The square
   positions are `TILE_GEOM` in `js/data.js`.
 
-The rulebook doesn't say how many faces of the Escape die are handcuffs. The app uses 2 out of 6 (`ESCAPE` in `js/data.js`).
+The Escape die has 4 running men and 2 handcuffs, checked on the real die (`ESCAPE` in `js/data.js`).
 
 ## Running it
 
@@ -57,7 +59,7 @@ There's no build step: plain HTML and ES modules.
 
 ```bash
 npm start        # python3 -m http.server 8000, then open http://localhost:8000
-npm test         # 300 Hero-bot vs Great Machine games; checks no Citizen, Guard, card or Directive goes missing
+npm test         # guided game, solo games, solo hints, and 300 Hero-bot vs Great Machine games; checks no Citizen, Guard, card or Directive goes missing
 ```
 
 Every push to `main` runs the test and publishes to GitHub Pages (`.github/workflows/pages.yml`).
